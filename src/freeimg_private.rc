@@ -1,0 +1,28 @@
+/* Windows DLL version resource for freeimg.dll */
+#include <windows.h>
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILETYPE VFT_DLL
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904E4"
+    {
+      VALUE "CompanyName", "Dogging God in Thailand"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "FileDescription", "freeimg - Standalone High-Performance ANSI C89 Image Library (DLL)"
+      VALUE "InternalName", "freeimg"
+      VALUE "LegalCopyright", "(C) 1989-2026 A. Antonini (Dogging God in Thailand) - MIT License"
+      VALUE "LegalTrademarks", ""
+      VALUE "OriginalFilename", "freeimg.dll"
+      VALUE "ProductName", "freeimg ANSI C89 Image Library (MIT OpenSource)"
+      VALUE "ProductVersion", "1.0.0.0"
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x0409, 1252
+  }
+}

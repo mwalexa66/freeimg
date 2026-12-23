@@ -1,0 +1,96 @@
+# =============================================================================
+# Makefile.static - Build freeimg static archive (lib/libfreeimg_static.a)
+#
+# Portable across Windows (MinGW / TDM-GCC) and POSIX (Linux / macOS / BSD).
+# Excludes Windows dllmain.c and freeimg_private.rc.
+#
+# Output:
+#   lib/libfreeimg_static.a
+# =============================================================================
+
+include Makefile.srcs
+
+ifeq ($(origin CC), default)
+    CC = gcc
+endif
+ifeq ($(origin AR), default)
+    AR = ar
+endif
+RANLIB ?= ranlib
+
+BUILD  ?= release
+
+LIB_DIR  = lib
+OBJ_ROOT = build/static
+OBJ_DIR  = $(OBJ_ROOT)/$(BUILD)
+
+TARGET_LIB = $(LIB_DIR)/libfreeimg_static.a
+
+STRICT_OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(FREEIMG_STRICT_SRCS))
+TPPLG_OBJS  = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(FREEIMG_TP_PLUGIN_SRCS))
+TP_OBJS     = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(THIRD_PARTY_SRCS))
+ALL_OBJS    = $(STRICT_OBJS) $(TPPLG_OBJS) $(TP_OBJS)
+
+ifeq ($(BUILD),debug)
+    OPT_FLAGS = -g3 -O0 -DDEBUG
+else ifeq ($(BUILD),release)
+    OPT_FLAGS = -O2 -DNDEBUG
+else
+    $(error Invalid BUILD='$(BUILD)'. Use BUILD=release or BUILD=debug)
+endif
+
+CFLAGS_STRICT = $(COMMON_INCLUDES) $(OPT_FLAGS) -ansi -pedantic -Wall -Wextra -DEXPORT=
+CFLAGS_TPPLG  = $(COMMON_INCLUDES) $(TP_DEFINES) $(OPT_FLAGS) -std=gnu99 -Wall -Wextra -DEXPORT=
+CFLAGS_TP     = $(COMMON_INCLUDES) $(TP_DEFINES) $(OPT_FLAGS) -std=gnu99 -DEXPORT= -w
+
+ifeq ($(OS),Windows_NT)
+    MKDIR_P = if not exist "$(subst /,\,$(patsubst %/,%,$(1)))" mkdir "$(subst /,\,$(patsubst %/,%,$(1)))"
+    RM_F    = if exist "$(subst /,\,$(1))" del /Q /F "$(subst /,\,$(1))"
+    RM_RF   = if exist "$(subst /,\,$(1))" rmdir /S /Q "$(subst /,\,$(1))"
+else
+    MKDIR_P = mkdir -p "$(1)"
+    RM_F    = rm -f "$(1)"
+    RM_RF   = rm -rf "$(1)"
+endif
+
+.PHONY: all release debug clean rebuild help
+
+all: $(TARGET_LIB)
+
+release:
+	$(MAKE) -f Makefile.static BUILD=release all
+
+debug:
+	$(MAKE) -f Makefile.static BUILD=debug all
+
+$(TARGET_LIB): $(ALL_OBJS)
+	@$(call MKDIR_P,$(LIB_DIR))
+	@$(call RM_F,$@)
+	$(AR) rcs $@ $(ALL_OBJS)
+	$(RANLIB) $@
+
+$(STRICT_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_STRICT) -c $< -o $@
+
+$(TPPLG_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_TPPLG) -c $< -o $@
+
+$(TP_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_TP) -c $< -o $@
+
+clean:
+	@$(call RM_RF,$(OBJ_ROOT))
+	@$(call RM_F,$(TARGET_LIB))
+
+rebuild: clean all
+
+help:
+	@echo Targets for Makefile.static:
+	@echo   all      Build static archive using BUILD=release or BUILD=debug (default: release)
+	@echo   release  Build optimized archive into $(TARGET_LIB)
+	@echo   debug    Build debug archive into $(TARGET_LIB)
+	@echo   clean    Remove build objects and static archive
+	@echo   rebuild  Clean and rebuild

@@ -1,0 +1,110 @@
+# =============================================================================
+# Makefile.so - Build freeimg POSIX / Linux shared library (lib/libfreeimg.so)
+#
+# Compiled with -fPIC -fvisibility=hidden -DBUILDING_SO=1 so ONLY public
+# freeimg_* symbols are exported (zero symbol collisions with host libs).
+#
+# Outputs:
+#   lib/libfreeimg.so.1.0.0     Versioned shared library
+#   lib/libfreeimg.so.1         SONAME symlink
+#   lib/libfreeimg.so           Linker symlink
+# =============================================================================
+
+include Makefile.srcs
+
+ifeq ($(origin CC), default)
+    CC = gcc
+endif
+
+BUILD   ?= release
+
+LIB_VER_MAJOR = 1
+LIB_VER_FULL  = 1.0.0
+
+LIB_DIR  = lib
+OBJ_ROOT = build/so
+OBJ_DIR  = $(OBJ_ROOT)/$(BUILD)
+
+TARGET_SO_FULL   = $(LIB_DIR)/libfreeimg.so.$(LIB_VER_FULL)
+TARGET_SO_SONAME = $(LIB_DIR)/libfreeimg.so.$(LIB_VER_MAJOR)
+TARGET_SO        = $(LIB_DIR)/libfreeimg.so
+
+STRICT_OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(FREEIMG_STRICT_SRCS))
+TPPLG_OBJS  = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(FREEIMG_TP_PLUGIN_SRCS))
+TP_OBJS     = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(THIRD_PARTY_SRCS))
+ALL_OBJS    = $(STRICT_OBJS) $(TPPLG_OBJS) $(TP_OBJS)
+
+ifeq ($(BUILD),debug)
+    OPT_FLAGS = -g3 -O0 -DDEBUG
+    LDFLAGS   = -shared -Wl,-soname,libfreeimg.so.$(LIB_VER_MAJOR)
+else ifeq ($(BUILD),release)
+    OPT_FLAGS = -O2 -DNDEBUG
+    LDFLAGS   = -shared -s -Wl,-soname,libfreeimg.so.$(LIB_VER_MAJOR)
+else
+    $(error Invalid BUILD='$(BUILD)'. Use BUILD=release or BUILD=debug)
+endif
+
+PIC_FLAGS     = -fPIC -fvisibility=hidden
+CFLAGS_STRICT = $(COMMON_INCLUDES) $(PIC_FLAGS) $(OPT_FLAGS) -ansi -pedantic -Wall -Wextra -DBUILDING_SO=1
+CFLAGS_TPPLG  = $(COMMON_INCLUDES) $(TP_DEFINES) $(PIC_FLAGS) $(OPT_FLAGS) -std=gnu99 -Wall -Wextra -DBUILDING_SO=1
+CFLAGS_TP     = $(COMMON_INCLUDES) $(TP_DEFINES) $(PIC_FLAGS) $(OPT_FLAGS) -std=gnu99 -DEXPORT= -w
+
+BASE_LIBS = -lm -lpthread
+
+ifeq ($(OS),Windows_NT)
+    MKDIR_P = if not exist "$(subst /,\,$(patsubst %/,%,$(1)))" mkdir "$(subst /,\,$(patsubst %/,%,$(1)))"
+    RM_F    = if exist "$(subst /,\,$(1))" del /Q /F "$(subst /,\,$(1))"
+    RM_RF   = if exist "$(subst /,\,$(1))" rmdir /S /Q "$(subst /,\,$(1))"
+else
+    MKDIR_P = mkdir -p "$(1)"
+    RM_F    = rm -f "$(1)"
+    RM_RF   = rm -rf "$(1)"
+endif
+
+.PHONY: all release debug clean rebuild help
+
+all: $(TARGET_SO)
+
+release:
+	$(MAKE) -f Makefile.so BUILD=release all
+
+debug:
+	$(MAKE) -f Makefile.so BUILD=debug all
+
+$(TARGET_SO_FULL): $(ALL_OBJS)
+	@$(call MKDIR_P,$(LIB_DIR))
+	$(CC) $(LDFLAGS) -o $@ $(ALL_OBJS) $(BASE_LIBS)
+
+$(TARGET_SO_SONAME): $(TARGET_SO_FULL)
+	ln -sf $(notdir $(TARGET_SO_FULL)) $@
+
+$(TARGET_SO): $(TARGET_SO_SONAME)
+	ln -sf $(notdir $(TARGET_SO_SONAME)) $@
+
+$(STRICT_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_STRICT) -c $< -o $@
+
+$(TPPLG_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_TPPLG) -c $< -o $@
+
+$(TP_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_TP) -c $< -o $@
+
+clean:
+	@$(call RM_RF,$(OBJ_ROOT))
+	@$(call RM_F,$(TARGET_SO))
+	@$(call RM_F,$(TARGET_SO_SONAME))
+	@$(call RM_F,$(TARGET_SO_FULL))
+
+rebuild: clean all
+
+help:
+	@echo Targets for Makefile.so:
+	@echo   all      Build Linux/POSIX shared library using BUILD=release or BUILD=debug
+	@echo   release  Build optimized .so into $(TARGET_SO_FULL)
+	@echo   debug    Build debug .so into $(TARGET_SO_FULL)
+	@echo   clean    Remove build objects and .so outputs
+	@echo   rebuild  Clean and rebuild

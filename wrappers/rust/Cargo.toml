@@ -1,0 +1,10 @@
+[package]
+name = "freeimg"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Safe, zero-dependency Rust FFI wrapper for the standalone ANSI C89 freeimg image library"
+
+[lib]
+name = "freeimg"
+path = "src/lib.rs"

@@ -1,0 +1,84 @@
+# =============================================================================
+# freeimg (.gitignore)
+# =============================================================================
+
+# Build outputs & intermediate object/resource files
+build/
+.vs/
+msvc/.vs/
+msvc/bin/
+msvc/obj/
+msvc/x64/
+msvc/Win32/
+msvc/Debug/
+msvc/Release/
+wrappers/rust/target/
+wrappers/rust/Cargo.lock
+wrappers/java/out/
+*.o
+*.obj
+*.gch
+*.pch
+*.res
+*.dcu
+*.dcp
+*.bpl
+*.rsm
+*.map
+*.pdb
+*.ipdb
+*.iobj
+*.ilk
+*.exp
+*.lib
+*.class
+*.suo
+*.user
+*.local
+*.identcache
+
+# Compiled executables & shared/static libraries
+*.exe
+*.dll
+!Makefile.dll
+*.so
+!Makefile.so
+*.so.*
+*.dylib
+*.a
+lib/*.dll
+lib/*.a
+lib/*.def
+lib/*.so
+lib/*.so.*
+
+# Generated Doxygen HTML/LaTeX/RTF documentation (keep Doxyfile & mainpage.md)
+help/html/
+help/latex/
+help/rtf/
+help/xml/
+help/man/
+help/*.tag
+
+# Linux compiled sample & wrapper binaries (extensionless ELF executables)
+samples/test_freeimg
+samples/test_freeimg_static
+samples/test_freeimg_dll
+samples/valgrind_all_demo
+samples/valgrind_all_demo_dbg
+samples/valgrind_all_demo_static
+samples/valgrind_all_demo_dll
+wrappers/cpp_demo
+wrappers/delphi_demo
+
+# Personal scratch notes, temporary test outputs, logs, and OS/IDE noise
+todo.txt
+*.log
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+*.layout
+*.dev.bak

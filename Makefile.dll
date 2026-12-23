@@ -1,0 +1,106 @@
+# =============================================================================
+# Makefile.dll - Build freeimg Windows DLL, .def export file, and import lib
+#
+# Outputs:
+#   lib/freeimg.dll         Shared library (DLL)
+#   lib/freeimg_def.def     Exported symbols definition file
+#   lib/freeimg.dll.a       MinGW import library
+# =============================================================================
+
+include Makefile.srcs
+
+ifeq ($(origin CC), default)
+    CC = gcc
+endif
+WINDRES ?= windres
+
+BUILD   ?= release
+
+LIB_DIR  = lib
+OBJ_ROOT = build/dll
+OBJ_DIR  = $(OBJ_ROOT)/$(BUILD)
+
+TARGET_DLL    = $(LIB_DIR)/freeimg.dll
+TARGET_DEF    = $(LIB_DIR)/freeimg_def.def
+TARGET_IMPLIB = $(LIB_DIR)/freeimg.dll.a
+
+RC_SRC = $(SRC_DIR)/freeimg_private.rc
+RC_OBJ = $(OBJ_DIR)/freeimg_private.res
+
+STRICT_SRCS = $(SRC_DIR)/dllmain.c $(FREEIMG_STRICT_SRCS)
+STRICT_OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(STRICT_SRCS))
+TPPLG_OBJS  = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(FREEIMG_TP_PLUGIN_SRCS))
+TP_OBJS     = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(THIRD_PARTY_SRCS))
+ALL_OBJS    = $(STRICT_OBJS) $(TPPLG_OBJS) $(TP_OBJS)
+
+ifeq ($(BUILD),debug)
+    OPT_FLAGS = -g3 -O0 -DDEBUG
+    LDFLAGS   = -shared -Wl,--output-def,$(TARGET_DEF),--out-implib,$(TARGET_IMPLIB),--add-stdcall-alias
+else ifeq ($(BUILD),release)
+    OPT_FLAGS = -O2 -DNDEBUG
+    LDFLAGS   = -shared -s -Wl,--output-def,$(TARGET_DEF),--out-implib,$(TARGET_IMPLIB),--add-stdcall-alias
+else
+    $(error Invalid BUILD='$(BUILD)'. Use BUILD=release or BUILD=debug)
+endif
+
+CFLAGS_STRICT = $(COMMON_INCLUDES) $(OPT_FLAGS) -ansi -pedantic -Wall -Wextra -DBUILDING_DLL=1
+CFLAGS_TPPLG  = $(COMMON_INCLUDES) $(TP_DEFINES) $(OPT_FLAGS) -std=gnu99 -Wall -Wextra -DBUILDING_DLL=1
+CFLAGS_TP     = $(COMMON_INCLUDES) $(TP_DEFINES) $(OPT_FLAGS) -std=gnu99 -DEXPORT= -w
+
+BASE_LIBS = -static-libgcc -lm
+
+ifeq ($(OS),Windows_NT)
+    MKDIR_P = if not exist "$(subst /,\,$(patsubst %/,%,$(1)))" mkdir "$(subst /,\,$(patsubst %/,%,$(1)))"
+    RM_F    = if exist "$(subst /,\,$(1))" del /Q /F "$(subst /,\,$(1))"
+    RM_RF   = if exist "$(subst /,\,$(1))" rmdir /S /Q "$(subst /,\,$(1))"
+else
+    MKDIR_P = mkdir -p "$(1)"
+    RM_F    = rm -f "$(1)"
+    RM_RF   = rm -rf "$(1)"
+endif
+
+.PHONY: all release debug clean rebuild help
+
+all: $(TARGET_DLL)
+
+release:
+	$(MAKE) -f Makefile.dll BUILD=release all
+
+debug:
+	$(MAKE) -f Makefile.dll BUILD=debug all
+
+$(TARGET_DLL): $(ALL_OBJS) $(RC_OBJ)
+	@$(call MKDIR_P,$(LIB_DIR))
+	$(CC) $(LDFLAGS) -o $@ $(ALL_OBJS) $(RC_OBJ) $(BASE_LIBS)
+
+$(STRICT_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_STRICT) -c $< -o $@
+
+$(TPPLG_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_TPPLG) -c $< -o $@
+
+$(TP_OBJS): $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(dir $@))
+	$(CC) $(CFLAGS_TP) -c $< -o $@
+
+$(RC_OBJ): $(RC_SRC)
+	@$(call MKDIR_P,$(dir $@))
+	$(WINDRES) -i $< --input-format=rc -o $@ -O coff
+
+clean:
+	@$(call RM_RF,$(OBJ_ROOT))
+	@$(call RM_F,$(TARGET_DLL))
+	@$(call RM_F,$(TARGET_DEF))
+	@$(call RM_F,$(TARGET_IMPLIB))
+
+rebuild: clean all
+
+help:
+	@echo Targets for Makefile.dll:
+	@echo   all      Build freeimg.dll using BUILD=release or BUILD=debug (default: release)
+	@echo   release  Build optimized DLL into $(TARGET_DLL)
+	@echo   debug    Build debug DLL into $(TARGET_DLL)
+	@echo   clean    Remove build objects and DLL outputs
+	@echo   rebuild  Clean and rebuild
