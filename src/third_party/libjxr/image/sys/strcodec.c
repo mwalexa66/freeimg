@@ -669,6 +669,7 @@ ERR detach_SB(SimpleBitIO* pSB)
 #else
 // other platform
 #ifdef _BIG__ENDIAN_
+#undef _byteswap_ulong
 #define _byteswap_ulong(x)  (x)
 #else // _BIG__ENDIAN_
 static U32 jxr_byteswap_ulong(U32 bits)

@@ -31,6 +31,10 @@
  *        toolkit, LRU cache, and background slider prefetcher).
  */
 
+#if !defined(_WIN32) && !defined(_WIN64) && !defined(_POSIX_C_SOURCE)
+#  define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "freeimg.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -1483,6 +1487,246 @@ static void test_processing_pipeline(void) {
 }
 
 /* =========================================================================
+ * Test 4b: Extended Manipulation Suite (All 5 Groups — 37 Functions)
+ * ========================================================================= */
+
+static void test_manipulation_groups(void) {
+    freeimg_bitmap *rgb24  = make_gradient_rgb24(64, 48);
+    freeimg_bitmap *rgba32 = make_gradient_rgba32(64, 48);
+    freeimg_bitmap *tmp, *tmp2;
+
+    printf("\n--- [4b] Extended Manipulation Toolkit (Groups 1-5: 37 Functions) ---\n");
+
+    /* Group 1: EXIF auto-orientation, unpremultiply alpha, auto-crop, blend modes */
+    {
+        freeimg_tag *otag = freeimg_create_tag();
+        fi_u16 o6 = 6U;
+        if (otag) {
+            freeimg_set_tag_key(otag, "Orientation");
+            freeimg_set_tag_id(otag, 0x0112U);
+            freeimg_set_tag_type(otag, FREEIMG_MDT_SHORT);
+            freeimg_set_tag_count(otag, 1U);
+            freeimg_set_tag_length(otag, 2U);
+            freeimg_set_tag_value(otag, &o6);
+            freeimg_set_metadata(FREEIMG_MD_EXIF_MAIN, rgb24, "Orientation", otag);
+            freeimg_delete_tag(otag);
+        }
+        tmp = freeimg_apply_exif_orientation(rgb24);
+        {
+            freeimg_tag *after = NULL;
+            fi_u16 after_v = 0;
+            if (tmp && freeimg_get_metadata(FREEIMG_MD_EXIF_MAIN, tmp, "Orientation", &after) && after) {
+                after_v = *(const fi_u16 *)freeimg_get_tag_value(after);
+            }
+            test_check(tmp != NULL && freeimg_get_width(tmp) == 48 && freeimg_get_height(tmp) == 64 && after_v == 1U,
+                       "EXIF auto-orientation (Orientation=6 -> 48x64 & reset to 1)");
+        }
+        if (tmp) freeimg_unload(tmp);
+    }
+
+    {
+        freeimg_bitmap *p32 = freeimg_clone(rgba32);
+        int ok_u = (p32 != NULL && freeimg_premultiply_alpha(p32) && freeimg_unpremultiply_alpha(p32));
+        double psnr = (ok_u) ? freeimg_compare_psnr(rgba32, p32) : -1.0;
+        test_check(ok_u && psnr > 40.0, "Premultiply / unpremultiply alpha round-trip (PSNR > 40 dB)");
+        if (p32) freeimg_unload(p32);
+    }
+
+    {
+        freeimg_rgbquad bk;
+        freeimg_bitmap *pad;
+        bk.red = 10; bk.green = 20; bk.blue = 30; bk.reserved = 255;
+        pad = freeimg_enlarge_canvas(rgb24, 6, 4, 8, 5, &bk, FREEIMG_COLOR_IS_RGB_COLOR);
+        tmp = pad ? freeimg_auto_crop(pad, &bk, 2) : NULL;
+        test_check(tmp != NULL && freeimg_get_width(tmp) == 64 && freeimg_get_height(tmp) == 48,
+                   "Auto-crop solid border back to exact 64x48");
+        if (tmp) freeimg_unload(tmp);
+        if (pad) freeimg_unload(pad);
+    }
+
+    {
+        freeimg_bitmap *dst = freeimg_clone(rgba32);
+        int ok = (dst != NULL &&
+                  freeimg_blend(dst, rgba32, 4, 4, FREEIMG_BLEND_MULTIPLY, 0.5) &&
+                  freeimg_blend(dst, rgba32, 8, 8, FREEIMG_BLEND_SCREEN, 0.5) &&
+                  freeimg_blend(dst, rgba32, 0, 0, FREEIMG_BLEND_OVERLAY, 0.5) &&
+                  freeimg_blend(dst, rgba32, 0, 0, FREEIMG_BLEND_SOFT_LIGHT, 0.4));
+        test_check(ok, "Porter-Duff alpha blend modes (Multiply/Screen/Overlay/SoftLight)");
+        if (dst) freeimg_unload(dst);
+    }
+
+    /* Group 2: Spatial Filters & Edge Detection */
+    tmp = freeimg_blur_gaussian(rgb24, 1.5);
+    test_check(tmp != NULL && freeimg_get_width(tmp) == 64 && freeimg_compare_psnr(rgb24, tmp) > 25.0,
+               "Separable parallel Gaussian blur (sigma=1.5)");
+    if (tmp) freeimg_unload(tmp);
+
+    tmp = freeimg_blur_box(rgb24, 2);
+    test_check(tmp != NULL && freeimg_get_width(tmp) == 64, "O(1) sliding-window parallel box blur");
+    if (tmp) freeimg_unload(tmp);
+
+    tmp = freeimg_unsharp_mask(rgb24, 1.2, 0.8, 2);
+    test_check(tmp != NULL && freeimg_get_width(tmp) == 64, "Parallel unsharp mask");
+    if (tmp) freeimg_unload(tmp);
+
+    tmp = freeimg_sharpen(rgb24, 0.5);
+    test_check(tmp != NULL && freeimg_get_width(tmp) == 64, "Parallel 3x3 sharpen");
+    if (tmp) freeimg_unload(tmp);
+
+    tmp = freeimg_median_filter(rgb24, 2);
+    test_check(tmp != NULL && freeimg_get_width(tmp) == 64, "Parallel Huang histogram median filter");
+    if (tmp) freeimg_unload(tmp);
+
+    tmp = freeimg_bilateral_filter(rgb24, 2.0, 20.0);
+    test_check(tmp != NULL && freeimg_get_width(tmp) == 64, "Parallel edge-preserving bilateral filter");
+    if (tmp) freeimg_unload(tmp);
+
+    {
+        static const double emboss[9] = { -2, -1, 0, -1, 1, 1, 0, 1, 2 };
+        tmp = freeimg_convolve(rgb24, emboss, 3, 3, 1.0, 0.0);
+        test_check(tmp != NULL && freeimg_get_width(tmp) == 64, "Parallel arbitrary 2D convolution (3x3 emboss)");
+        if (tmp) freeimg_unload(tmp);
+    }
+
+    {
+        freeimg_bitmap *e_sob = freeimg_edge_detect(rgb24, FREEIMG_EDGE_SOBEL);
+        freeimg_bitmap *e_sch = freeimg_edge_detect(rgb24, FREEIMG_EDGE_SCHARR);
+        freeimg_bitmap *e_lap = freeimg_edge_detect(rgb24, FREEIMG_EDGE_LAPLACIAN);
+        freeimg_bitmap *e_can = freeimg_edge_detect(rgb24, FREEIMG_EDGE_CANNY);
+        test_check(e_sob && e_sch && e_lap && e_can &&
+                   freeimg_get_bpp(e_sob) == 8 && freeimg_get_bpp(e_can) == 8,
+                   "Edge detection (Sobel, Scharr, Laplacian, Canny)");
+        if (e_sob) freeimg_unload(e_sob);
+        if (e_sch) freeimg_unload(e_sch);
+        if (e_lap) freeimg_unload(e_lap);
+        if (e_can) freeimg_unload(e_can);
+    }
+
+    /* Group 3: Color Grading & Auto-Enhancement */
+    {
+        freeimg_bitmap *c = freeimg_clone(rgb24);
+        static const double id20[20] = {
+            1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0
+        };
+        int ok = (c != NULL &&
+                  freeimg_adjust_hsl(c, 15.0, 20.0, 5.0) &&
+                  freeimg_adjust_vibrance(c, 25.0) &&
+                  freeimg_adjust_white_balance(c, 10.0, -5.0) &&
+                  freeimg_auto_white_balance(c) &&
+                  freeimg_auto_levels(c, 0.5) &&
+                  freeimg_equalize_histogram(c) &&
+                  freeimg_clahe(c, 2.5, 16) &&
+                  freeimg_color_matrix(c, id20) &&
+                  freeimg_sepia(c, 0.8) &&
+                  freeimg_posterize(c, 8) &&
+                  freeimg_vignette(c, 0.5, 0.85));
+        test_check(ok, "Color grading suite (HSL, vibrance, WB, auto-levels, histeq, CLAHE, matrix, sepia, posterize, vignette)");
+        if (c) freeimg_unload(c);
+    }
+
+    /* Group 4: Affine/Perspective Warps, Morphology, Otsu/Adaptive Threshold, PSNR/SSIM, pHash */
+    {
+        static const double aff_id[6]  = { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0 };
+        static const double persp[9]   = { 1.0, 0.05, 0.0, 0.0, 1.0, 0.0, 0.001, 0.0, 1.0 };
+        tmp  = freeimg_affine_transform(rgb24, aff_id, 64, 48, FREEIMG_FILTER_BILINEAR, NULL);
+        tmp2 = freeimg_perspective_transform(rgb24, persp, 64, 48, FREEIMG_FILTER_BICUBIC, NULL);
+        test_check(tmp != NULL && tmp2 != NULL &&
+                   freeimg_compare_psnr(rgb24, tmp) >= 999.0 &&
+                   freeimg_compare_ssim(rgb24, tmp) > 0.999,
+                   "Affine identity (exact PSNR/SSIM) & Perspective homography warp");
+        if (tmp) freeimg_unload(tmp);
+        if (tmp2) freeimg_unload(tmp2);
+    }
+
+    {
+        freeimg_bitmap *m1 = freeimg_morph(rgb24, FREEIMG_MORPH_ERODE, 1);
+        freeimg_bitmap *m2 = freeimg_morph(rgb24, FREEIMG_MORPH_DILATE, 1);
+        freeimg_bitmap *m3 = freeimg_morph(rgb24, FREEIMG_MORPH_OPEN, 1);
+        freeimg_bitmap *m4 = freeimg_morph(rgb24, FREEIMG_MORPH_CLOSE, 1);
+        freeimg_bitmap *m5 = freeimg_morph(rgb24, FREEIMG_MORPH_GRADIENT, 1);
+        test_check(m1 && m2 && m3 && m4 && m5, "O(1) monotone-deque morphology (Erode/Dilate/Open/Close/Gradient)");
+        if (m1) freeimg_unload(m1);
+        if (m2) freeimg_unload(m2);
+        if (m3) freeimg_unload(m3);
+        if (m4) freeimg_unload(m4);
+        if (m5) freeimg_unload(m5);
+    }
+
+    {
+        fi_u8 otsu_t = 0;
+        tmp  = freeimg_threshold_otsu(rgb24, &otsu_t);
+        tmp2 = freeimg_threshold_adaptive(rgb24, 15, 2.0);
+        test_check(tmp != NULL && freeimg_get_bpp(tmp) == 1 && otsu_t > 10 && otsu_t < 245 &&
+                   tmp2 != NULL && freeimg_get_bpp(tmp2) == 1,
+                   "Otsu auto-threshold & O(1) integral-image adaptive threshold");
+        if (tmp) freeimg_unload(tmp);
+        if (tmp2) freeimg_unload(tmp2);
+    }
+
+    {
+        freeimg_bitmap *scene = freeimg_clone(rgb24);
+        freeimg_bitmap *blur;
+        freeimg_bitmap *inv;
+        freeimg_rgbquad c1, c2;
+        fi_u64 ha1, ha2, hd1, hd2, hp1, hp2, hp_inv;
+        c1.red = 240; c1.green = 40; c1.blue = 40; c1.reserved = 255;
+        c2.red = 20; c2.green = 220; c2.blue = 240; c2.reserved = 255;
+        freeimg_draw_circle(scene, 20, 18, 12, &c1, 1, 1, 1);
+        freeimg_draw_rect(scene, 34, 10, 58, 40, &c2, 1, 1);
+        blur = freeimg_blur_gaussian(scene, 1.0);
+        inv  = freeimg_clone(scene);
+        if (inv) freeimg_invert(inv);
+
+        ha1 = freeimg_perceptual_hash(scene, FREEIMG_PHASH_AHASH);
+        ha2 = freeimg_perceptual_hash(blur,  FREEIMG_PHASH_AHASH);
+        hd1 = freeimg_perceptual_hash(scene, FREEIMG_PHASH_DHASH);
+        hd2 = freeimg_perceptual_hash(blur,  FREEIMG_PHASH_DHASH);
+        hp1 = freeimg_perceptual_hash(scene, FREEIMG_PHASH_PHASH);
+        hp2 = freeimg_perceptual_hash(blur,  FREEIMG_PHASH_PHASH);
+        hp_inv = freeimg_perceptual_hash(inv, FREEIMG_PHASH_PHASH);
+
+        test_check(freeimg_phash_distance(ha1, ha2) <= 4 &&
+                   freeimg_phash_distance(hd1, hd2) <= 6 &&
+                   freeimg_phash_distance(hp1, hp2) <= 6 &&
+                   freeimg_phash_distance(hp1, hp_inv) >= 16 &&
+                   freeimg_compare_ssim(scene, blur) > 0.90,
+                   "Perceptual hashes (aHash/dHash/pHash) & SSIM invariance under light blur");
+        if (inv) freeimg_unload(inv);
+        if (blur) freeimg_unload(blur);
+        if (scene) freeimg_unload(scene);
+    }
+
+    /* Group 5: 2D Anti-Aliased Drawing & Non-Recursive Flood Fill */
+    {
+        freeimg_bitmap *canvas = freeimg_allocate(64, 64, 32, 0, 0, 0);
+        freeimg_rgbquad white, red, green, blue, yellow;
+        int filled_px = 0;
+        white.red = 255; white.green = 255; white.blue = 255; white.reserved = 255;
+        red.red = 220; red.green = 30; red.blue = 30; red.reserved = 255;
+        green.red = 30; green.green = 200; green.blue = 60; green.reserved = 200;
+        blue.red = 40; blue.green = 100; blue.blue = 240; blue.reserved = 255;
+        yellow.red = 240; yellow.green = 220; yellow.blue = 40; yellow.reserved = 255;
+
+        if (canvas) {
+            freeimg_fill_background(canvas, &white, FREEIMG_COLOR_IS_RGBA_COLOR);
+            freeimg_draw_rect(canvas, 8, 8, 56, 56, &red, 2, 0);
+            filled_px = freeimg_flood_fill(canvas, 32, 32, &yellow, 0);
+            freeimg_draw_line(canvas, 4, 4, 60, 60, &blue, 1, 1);
+            freeimg_draw_line(canvas, 60, 4, 4, 60, &blue, 3, 1);
+            freeimg_draw_circle(canvas, 32, 32, 16, &green, 2, 1, 1);
+            freeimg_draw_ellipse(canvas, 32, 32, 24, 12, &red, 2, 0, 1);
+        }
+        /* Interior of [8..56) with 2px border is [10..54) = 44x44 = 1936 pixels */
+        test_check(canvas != NULL && filled_px == 44 * 44,
+                   "2D AA drawing (line/rect/circle/ellipse) & exact span-queue flood fill (1936 px)");
+        if (canvas) freeimg_unload(canvas);
+    }
+
+    freeimg_unload(rgb24);
+    freeimg_unload(rgba32);
+}
+
+/* =========================================================================
  * Test 5: LRU Image Cache & Multi-Threaded Background Slider Prefetcher
  * ========================================================================= */
 
@@ -1570,6 +1814,7 @@ int main(void) {
     test_codecs_and_exr();
     test_io_and_unicode();
     test_processing_pipeline();
+    test_manipulation_groups();
     test_lru_cache_and_slider_prefetch();
 
     /* Symmetric zero-leak shutdown check */

@@ -79,6 +79,21 @@
 #include "ansi.h"
 #endif
 
+#if !defined(_MSC_VER) && !defined(_byteswap_ulong)
+static unsigned int jxr_portable_bswap32(unsigned int x)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_bswap32(x);
+#else
+    return ((x & 0x000000FFu) << 24) |
+           ((x & 0x0000FF00u) << 8)  |
+           ((x & 0x00FF0000u) >> 8)  |
+           ((x & 0xFF000000u) >> 24);
+#endif
+}
+#define _byteswap_ulong(x) jxr_portable_bswap32((unsigned int)(x))
+#endif
+
 //================================================================
 
 #ifdef PLATFORM_ANSI

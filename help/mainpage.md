@@ -46,6 +46,14 @@ complete standalone portability.
   - Read and write EXIF IFD0, Exif, Interop, and full GPS Sub-IFD
     (`0x0000..0x001F`, including EXIF 2.32 `GPSHPositioningError`) across
     JPEG (`APP1`), PNG (`eXIf`), TIFF (`GPSIFD`), WebP (`EXIF`), and AVIF (`Exif`).
+- **Complete Parallel Manipulation Toolkit (`freeimg_filter.h`, `freeimg_transform.h`, `freeimg_draw.h`)**:
+  - EXIF auto-orientation, unpremultiply alpha, auto-crop, 9 Porter-Duff blend
+    modes, Gaussian/box/unsharp/sharpen/median/bilateral/convolution filters,
+    Sobel/Scharr/Laplacian/Canny edge detection, HSL/vibrance/WB/auto-levels/
+    histogram equalization/CLAHE/color matrix/sepia/posterize/vignette,
+    affine & perspective warps, O(1) morphology, Otsu & integral-image adaptive
+    thresholding, PSNR, SSIM, 64-bit `aHash`/`dHash`/`pHash`, and anti-aliased
+    2D drawing primitives with non-recursive flood fill.
   - High-level decimal-degree GPS API (`freeimg_gps_get`, `freeimg_gps_set`,
     `freeimg_gps_get_coords`, `freeimg_gps_set_coords`, `freeimg_gps_format`).
 

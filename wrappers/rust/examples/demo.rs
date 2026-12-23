@@ -41,7 +41,24 @@ fn main() {
         avif_mem.seek_start();
         let avif_in = Bitmap::load_from_memory(ffi::FREEIMG_FIF_AVIF, &mut avif_mem, 0).unwrap();
         assert_eq!((avif_in.width(), avif_in.height()), (64, 48));
-        println!("  [PASS] AVIF lossless round-trip via dav1d");
+        assert!(img.compare_psnr(&avif_in) >= 999.0);
+        assert!(img.compare_ssim(&avif_in) > 0.999);
+        let h1 = img.perceptual_hash(ffi::FREEIMG_PHASH_PHASH);
+        let h2 = avif_in.perceptual_hash(ffi::FREEIMG_PHASH_PHASH);
+        assert_eq!(freeimg::phash_distance(h1, h2), 0);
+        println!("  [PASS] AVIF lossless round-trip via dav1d + PSNR/SSIM/pHash");
+    }
+
+    /* Extended manipulation suite (Gaussian blur, Canny edge, CLAHE, morph, drawing) */
+    {
+        let mut blur = img.blur_gaussian(1.2).unwrap();
+        let col = ffi::freeimg_rgbquad { blue: 40, green: 200, red: 240, reserved: 255 };
+        assert!(blur.draw_circle(32, 24, 10, &col, 1, true, true));
+        assert!(blur.clahe(2.5, 16));
+        let edges = blur.edge_detect(ffi::FREEIMG_EDGE_CANNY).unwrap();
+        let morph = blur.morph(ffi::FREEIMG_MORPH_GRADIENT, 1).unwrap();
+        assert_eq!((edges.bpp(), morph.width()), (8, 64));
+        println!("  [PASS] Extended manipulation suite (Gaussian/Draw/CLAHE/Canny/Morph)");
     }
 
     /* Parallel Lanczos3 rescale + native OpenEXR ZIP */

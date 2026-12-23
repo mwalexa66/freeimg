@@ -283,8 +283,8 @@ freeimg_filemap EXPORT *freeimg_mopen(const char *path)
         g_freeimg_alloc.free_fn(fm);
         return NULL;
     }
-#ifdef MADV_SEQUENTIAL
-    (void)madvise(view, (size_t)st.st_size, MADV_SEQUENTIAL);
+#ifdef POSIX_MADV_SEQUENTIAL
+    (void)posix_madvise(view, (size_t)st.st_size, POSIX_MADV_SEQUENTIAL);
 #endif
     fm->data      = (const fi_u8 *)view;
     fm->size      = (size_t)st.st_size;

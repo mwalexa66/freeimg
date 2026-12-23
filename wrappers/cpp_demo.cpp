@@ -111,6 +111,21 @@ int main() {
     check(freeimg::ColorLookup::svg("cornflowerblue", r, g, b) && r == 100 && g == 149 && b == 237,
           "ColorLookup::svg cornflowerblue");
 
+    /* Extended manipulation toolkit (filters, color grading, metrics, pHash, drawing) */
+    {
+        auto blur = img.blur_gaussian(1.2);
+        auto edges = img.edge_detect(FREEIMG_EDGE_CANNY);
+        auto grad = img.morph(FREEIMG_MORPH_GRADIENT, 1);
+        auto otsu = img.threshold_otsu();
+        freeimg_rgbquad col = { 240, 120, 40, 255 };
+        bool draw_ok = blur && blur.draw_circle(32, 24, 10, col, 1, true, true) && blur.sepia(0.5);
+        fi_u64 ph = img.perceptual_hash(FREEIMG_PHASH_PHASH);
+        check(blur && edges && grad && otsu && draw_ok &&
+              img.compare_psnr(img) >= 999.0 && img.compare_ssim(img) > 0.999 &&
+              freeimg::Bitmap::phash_distance(ph, ph) == 0,
+              "Extended manipulation suite (Gaussian/Canny/Morph/Otsu/Sepia/Draw/PSNR/SSIM/pHash)");
+    }
+
     std::cout << "C++ Demo Summary: " << g_pass << " PASSED, " << g_fail << " FAILED\n";
     return (g_fail == 0) ? 0 : 1;
 }

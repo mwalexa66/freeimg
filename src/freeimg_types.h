@@ -403,6 +403,43 @@ typedef enum freeimg_channel {
     FREEIMG_CHAN_PHASE = 9
 } freeimg_channel;
 
+/** @brief Alpha-compositing blend modes for ::freeimg_blend. */
+typedef enum freeimg_blend_mode {
+    FREEIMG_BLEND_NORMAL     = 0,
+    FREEIMG_BLEND_MULTIPLY   = 1,
+    FREEIMG_BLEND_SCREEN     = 2,
+    FREEIMG_BLEND_OVERLAY    = 3,
+    FREEIMG_BLEND_DARKEN     = 4,
+    FREEIMG_BLEND_LIGHTEN    = 5,
+    FREEIMG_BLEND_ADD        = 6,
+    FREEIMG_BLEND_DIFFERENCE = 7,
+    FREEIMG_BLEND_SOFT_LIGHT = 8
+} freeimg_blend_mode;
+
+/** @brief Edge detection operators for ::freeimg_edge_detect. */
+typedef enum freeimg_edge_method {
+    FREEIMG_EDGE_SOBEL     = 0,
+    FREEIMG_EDGE_SCHARR    = 1,
+    FREEIMG_EDGE_LAPLACIAN = 2,
+    FREEIMG_EDGE_CANNY     = 3
+} freeimg_edge_method;
+
+/** @brief Morphological operators for ::freeimg_morph. */
+typedef enum freeimg_morph_op {
+    FREEIMG_MORPH_ERODE    = 0,
+    FREEIMG_MORPH_DILATE   = 1,
+    FREEIMG_MORPH_OPEN     = 2,
+    FREEIMG_MORPH_CLOSE    = 3,
+    FREEIMG_MORPH_GRADIENT = 4
+} freeimg_morph_op;
+
+/** @brief Perceptual image hashing algorithms for ::freeimg_perceptual_hash. */
+typedef enum freeimg_phash_algo {
+    FREEIMG_PHASH_AHASH = 0, /**< 8x8 mean average hash. */
+    FREEIMG_PHASH_DHASH = 1, /**< 9x8 horizontal gradient difference hash. */
+    FREEIMG_PHASH_PHASH = 2  /**< 32x32 -> 8x8 2D DCT perceptual hash. */
+} freeimg_phash_algo;
+
 /** @brief Metadata tag data types (EXIF/TIFF compatible). */
 typedef enum freeimg_md_type {
     FREEIMG_MDT_NOTYPE    = 0,

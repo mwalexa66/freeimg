@@ -564,6 +564,119 @@ public:
                                           bg ? const_cast<freeimg_bitmap *>(bg->raw()) : nullptr));
     }
 
+    /* Viewer Essentials, Spatial Filters & Color Grading */
+    inline Bitmap apply_exif_orientation() const noexcept {
+        return Bitmap(::freeimg_apply_exif_orientation(handle_));
+    }
+    inline bool unpremultiply_alpha() noexcept { return ::freeimg_unpremultiply_alpha(handle_) != 0; }
+    inline Bitmap auto_crop(const freeimg_rgbquad *bg = nullptr, int tolerance = 0) const noexcept {
+        return Bitmap(::freeimg_auto_crop(handle_, bg, tolerance));
+    }
+    inline bool blend(const Bitmap &src, int left, int top,
+                      freeimg_blend_mode mode = FREEIMG_BLEND_NORMAL, double opacity = 1.0) noexcept {
+        return ::freeimg_blend(handle_, src.raw(), left, top, mode, opacity) != 0;
+    }
+    inline Bitmap blur_gaussian(double sigma) const noexcept {
+        return Bitmap(::freeimg_blur_gaussian(handle_, sigma));
+    }
+    inline Bitmap blur_box(int radius) const noexcept {
+        return Bitmap(::freeimg_blur_box(handle_, radius));
+    }
+    inline Bitmap unsharp_mask(double sigma, double amount, int threshold = 0) const noexcept {
+        return Bitmap(::freeimg_unsharp_mask(handle_, sigma, amount, threshold));
+    }
+    inline Bitmap sharpen(double amount = 1.0) const noexcept {
+        return Bitmap(::freeimg_sharpen(handle_, amount));
+    }
+    inline Bitmap median_filter(int radius) const noexcept {
+        return Bitmap(::freeimg_median_filter(handle_, radius));
+    }
+    inline Bitmap bilateral_filter(double sigma_s, double sigma_r) const noexcept {
+        return Bitmap(::freeimg_bilateral_filter(handle_, sigma_s, sigma_r));
+    }
+    inline Bitmap convolve(const double *kernel, int kw, int kh,
+                           double divisor = 0.0, double bias = 0.0) const noexcept {
+        return Bitmap(::freeimg_convolve(handle_, kernel, kw, kh, divisor, bias));
+    }
+    inline Bitmap edge_detect(freeimg_edge_method method = FREEIMG_EDGE_SOBEL) const noexcept {
+        return Bitmap(::freeimg_edge_detect(handle_, method));
+    }
+    inline bool adjust_hsl(double hue_deg, double sat_pct, double light_pct) noexcept {
+        return ::freeimg_adjust_hsl(handle_, hue_deg, sat_pct, light_pct) != 0;
+    }
+    inline bool adjust_vibrance(double amount) noexcept {
+        return ::freeimg_adjust_vibrance(handle_, amount) != 0;
+    }
+    inline bool adjust_white_balance(double temp, double tint) noexcept {
+        return ::freeimg_adjust_white_balance(handle_, temp, tint) != 0;
+    }
+    inline bool auto_white_balance() noexcept { return ::freeimg_auto_white_balance(handle_) != 0; }
+    inline bool auto_levels(double clip_pct = 0.5) noexcept { return ::freeimg_auto_levels(handle_, clip_pct) != 0; }
+    inline bool equalize_histogram() noexcept { return ::freeimg_equalize_histogram(handle_) != 0; }
+    inline bool clahe(double clip_limit = 2.5, int tile_size = 64) noexcept {
+        return ::freeimg_clahe(handle_, clip_limit, tile_size) != 0;
+    }
+    inline bool color_matrix(const double m[20]) noexcept { return ::freeimg_color_matrix(handle_, m) != 0; }
+    inline bool sepia(double strength = 1.0) noexcept { return ::freeimg_sepia(handle_, strength) != 0; }
+    inline bool posterize(int levels) noexcept { return ::freeimg_posterize(handle_, levels) != 0; }
+    inline bool vignette(double strength = 0.6, double radius = 0.85) noexcept {
+        return ::freeimg_vignette(handle_, strength, radius) != 0;
+    }
+
+    /* Geometry Warps, Morphology, Thresholding, Quality Metrics & Perceptual Hash */
+    inline Bitmap affine_transform(const double m[6], int dst_w, int dst_h,
+                                   freeimg_filter flt = FREEIMG_FILTER_BILINEAR,
+                                   const void *bk = nullptr) const noexcept {
+        return Bitmap(::freeimg_affine_transform(handle_, m, dst_w, dst_h, flt, bk));
+    }
+    inline Bitmap perspective_transform(const double h[9], int dst_w, int dst_h,
+                                        freeimg_filter flt = FREEIMG_FILTER_BILINEAR,
+                                        const void *bk = nullptr) const noexcept {
+        return Bitmap(::freeimg_perspective_transform(handle_, h, dst_w, dst_h, flt, bk));
+    }
+    inline Bitmap morph(freeimg_morph_op op, int radius = 1) const noexcept {
+        return Bitmap(::freeimg_morph(handle_, op, radius));
+    }
+    inline Bitmap threshold_otsu(fi_u8 *out_threshold = nullptr) const noexcept {
+        return Bitmap(::freeimg_threshold_otsu(handle_, out_threshold));
+    }
+    inline Bitmap threshold_adaptive(int block_size = 15, double c_offset = 5.0) const noexcept {
+        return Bitmap(::freeimg_threshold_adaptive(handle_, block_size, c_offset));
+    }
+    inline double compare_psnr(const Bitmap &other) const noexcept {
+        return ::freeimg_compare_psnr(handle_, other.raw());
+    }
+    inline double compare_ssim(const Bitmap &other) const noexcept {
+        return ::freeimg_compare_ssim(handle_, other.raw());
+    }
+    inline fi_u64 perceptual_hash(freeimg_phash_algo algo = FREEIMG_PHASH_PHASH) const noexcept {
+        return ::freeimg_perceptual_hash(handle_, algo);
+    }
+    static inline int phash_distance(fi_u64 a, fi_u64 b) noexcept {
+        return ::freeimg_phash_distance(a, b);
+    }
+
+    /* 2D Anti-Aliased Drawing & Flood Fill */
+    inline bool draw_line(int x0, int y0, int x1, int y1, const freeimg_rgbquad &col,
+                          int thickness = 1, bool antialiased = true) noexcept {
+        return ::freeimg_draw_line(handle_, x0, y0, x1, y1, &col, thickness, antialiased ? 1 : 0) != 0;
+    }
+    inline bool draw_rect(int l, int t, int r, int b, const freeimg_rgbquad &col,
+                          int thickness = 1, bool filled = false) noexcept {
+        return ::freeimg_draw_rect(handle_, l, t, r, b, &col, thickness, filled ? 1 : 0) != 0;
+    }
+    inline bool draw_circle(int cx, int cy, int rad, const freeimg_rgbquad &col,
+                            int thickness = 1, bool filled = false, bool antialiased = true) noexcept {
+        return ::freeimg_draw_circle(handle_, cx, cy, rad, &col, thickness, filled ? 1 : 0, antialiased ? 1 : 0) != 0;
+    }
+    inline bool draw_ellipse(int cx, int cy, int rx, int ry, const freeimg_rgbquad &col,
+                             int thickness = 1, bool filled = false, bool antialiased = true) noexcept {
+        return ::freeimg_draw_ellipse(handle_, cx, cy, rx, ry, &col, thickness, filled ? 1 : 0, antialiased ? 1 : 0) != 0;
+    }
+    inline int flood_fill(int x, int y, const freeimg_rgbquad &col, int tolerance = 0) noexcept {
+        return ::freeimg_flood_fill(handle_, x, y, &col, tolerance);
+    }
+
     /* Metadata, EXIF 2.32 & GPS Geotagging */
     inline bool set_metadata_kv(freeimg_md_model model, const char *key, const char *val) noexcept {
         return ::freeimg_set_metadata_key_value(model, handle_, key, val) != 0;

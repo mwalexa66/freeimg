@@ -33,11 +33,14 @@
  * - Cross-platform synchronization & worker thread pool (@c freeimg_thread.h)
  * - Narrow, Unicode (@c wchar_t), @c FILE*, opaque @c void*, and memory I/O (@c freeimg_io.h)
  * - Slab-pooled 32-byte aligned bitmaps (@c freeimg_bitmap.h)
- * - 37 image format codecs & O(1) plugin registry (@c freeimg_plugin.h)
+ * - 38 image format codecs & O(1) plugin registry (@c freeimg_plugin.h)
  * - Multi-page TIFF/GIF/ICO containers (@c freeimg_multipage.h)
  * - Full EXIF 2.32 + GPS Sub-IFD geotagging & IPTC/XMP/GeoTIFF metadata (@c freeimg_metadata.h, @c freeimg_exif.h)
  * - Parallel pixel conversions, quantizers, dithering, HDR tone mapping,
  *   resampling, rotation, color curves, and lossless JPEG transforms
+ * - Spatial filters, color grading, EXIF auto-orientation, blend modes (@c freeimg_filter.h)
+ * - Affine/perspective warps, morphology, Otsu/adaptive threshold, PSNR/SSIM & pHash (@c freeimg_transform.h)
+ * - Anti-aliased 2D drawing primitives & non-recursive flood fill (@c freeimg_draw.h)
  * - Native OpenEXR 2.0 half-float utilities (@c freeimg_exr.h)
  * - Thread-safe byte-bounded LRU image cache & background slider prefetcher (@c freeimg_cache.h)
  */
@@ -61,6 +64,9 @@
 #include "freeimg_quantize.h"
 #include "freeimg_tonemap.h"
 #include "freeimg_toolkit.h"
+#include "freeimg_filter.h"
+#include "freeimg_transform.h"
+#include "freeimg_draw.h"
 #include "freeimg_exr.h"
 #include "freeimg_cache.h"
 

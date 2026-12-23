@@ -253,6 +253,39 @@ type
     FREEIMG_FILTER_LANCZOS3   = 5
   );
 
+  TFreeImgBlendMode = (
+    FREEIMG_BLEND_NORMAL     = 0,
+    FREEIMG_BLEND_MULTIPLY   = 1,
+    FREEIMG_BLEND_SCREEN     = 2,
+    FREEIMG_BLEND_OVERLAY    = 3,
+    FREEIMG_BLEND_DARKEN     = 4,
+    FREEIMG_BLEND_LIGHTEN    = 5,
+    FREEIMG_BLEND_ADD        = 6,
+    FREEIMG_BLEND_DIFFERENCE = 7,
+    FREEIMG_BLEND_SOFT_LIGHT = 8
+  );
+
+  TFreeImgEdgeMethod = (
+    FREEIMG_EDGE_SOBEL     = 0,
+    FREEIMG_EDGE_SCHARR    = 1,
+    FREEIMG_EDGE_LAPLACIAN = 2,
+    FREEIMG_EDGE_CANNY     = 3
+  );
+
+  TFreeImgMorphOp = (
+    FREEIMG_MORPH_ERODE    = 0,
+    FREEIMG_MORPH_DILATE   = 1,
+    FREEIMG_MORPH_OPEN     = 2,
+    FREEIMG_MORPH_CLOSE    = 3,
+    FREEIMG_MORPH_GRADIENT = 4
+  );
+
+  TFreeImgPhashAlgo = (
+    FREEIMG_PHASH_AHASH = 0,
+    FREEIMG_PHASH_DHASH = 1,
+    FREEIMG_PHASH_PHASH = 2
+  );
+
   TFreeImgChannel = (
     FREEIMG_CHAN_RGB   = 0,
     FREEIMG_CHAN_RED   = 1,
@@ -620,6 +653,51 @@ function  freeimg_adjust_contrast(Dib: PFreeImgBitmap; Pct: Double): Integer; cd
 function  freeimg_invert(Dib: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
 function  freeimg_copy(Dib: PFreeImgBitmap; Left, Top, Right, Bottom: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
 function  freeimg_paste(Dst, Src: PFreeImgBitmap; Left, Top, Alpha: Integer): Integer; cdecl; external FREEIMG_DLL;
+
+{ ============================================================================
+  Viewer Essentials, Spatial Filters, Color Grading, Transforms & 2D Drawing
+  ============================================================================ }
+function  freeimg_apply_exif_orientation(Dib: PFreeImgBitmap): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_unpremultiply_alpha(Dib: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_auto_crop(Dib: PFreeImgBitmap; BgColor: PFreeImgRgbQuad; Tolerance: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_blend(Dst, Src: PFreeImgBitmap; Left, Top: Integer; Mode: TFreeImgBlendMode; Opacity: Double): Integer; cdecl; external FREEIMG_DLL;
+
+function  freeimg_blur_gaussian(Dib: PFreeImgBitmap; Sigma: Double): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_blur_box(Dib: PFreeImgBitmap; Radius: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_unsharp_mask(Dib: PFreeImgBitmap; Sigma, Amount: Double; Threshold: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_sharpen(Dib: PFreeImgBitmap; Amount: Double): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_median_filter(Dib: PFreeImgBitmap; Radius: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_bilateral_filter(Dib: PFreeImgBitmap; SigmaSpatial, SigmaRange: Double): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_convolve(Dib: PFreeImgBitmap; Kernel: PDouble; Kw, Kh: Integer; Divisor, Bias: Double): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_edge_detect(Dib: PFreeImgBitmap; Method: TFreeImgEdgeMethod): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+
+function  freeimg_adjust_hsl(Dib: PFreeImgBitmap; HueDeg, SatPct, LightPct: Double): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_adjust_vibrance(Dib: PFreeImgBitmap; Amount: Double): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_adjust_white_balance(Dib: PFreeImgBitmap; Temp, Tint: Double): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_auto_white_balance(Dib: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_auto_levels(Dib: PFreeImgBitmap; ClipPct: Double): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_equalize_histogram(Dib: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_clahe(Dib: PFreeImgBitmap; ClipLimit: Double; TileSize: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_color_matrix(Dib: PFreeImgBitmap; Matrix20: PDouble): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_sepia(Dib: PFreeImgBitmap; Strength: Double): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_posterize(Dib: PFreeImgBitmap; Levels: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_vignette(Dib: PFreeImgBitmap; Strength, Radius: Double): Integer; cdecl; external FREEIMG_DLL;
+
+function  freeimg_affine_transform(Dib: PFreeImgBitmap; Matrix6: PDouble; DstW, DstH: Integer; Filter: TFreeImgFilter; BkColor: Pointer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_perspective_transform(Dib: PFreeImgBitmap; Homography9: PDouble; DstW, DstH: Integer; Filter: TFreeImgFilter; BkColor: Pointer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_morph(Dib: PFreeImgBitmap; Op: TFreeImgMorphOp; Radius: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_threshold_otsu(Dib: PFreeImgBitmap; OutThreshold: PByte): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_threshold_adaptive(Dib: PFreeImgBitmap; BlockSize: Integer; COffset: Double): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_compare_psnr(A, B: PFreeImgBitmap): Double; cdecl; external FREEIMG_DLL;
+function  freeimg_compare_ssim(A, B: PFreeImgBitmap): Double; cdecl; external FREEIMG_DLL;
+function  freeimg_perceptual_hash(Dib: PFreeImgBitmap; Algo: TFreeImgPhashAlgo): UInt64; cdecl; external FREEIMG_DLL;
+function  freeimg_phash_distance(HashA, HashB: UInt64): Integer; cdecl; external FREEIMG_DLL;
+
+function  freeimg_draw_line(Dib: PFreeImgBitmap; X0, Y0, X1, Y1: Integer; Color: PFreeImgRgbQuad; Thickness, AntiAliased: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_draw_rect(Dib: PFreeImgBitmap; Left, Top, Right, Bottom: Integer; Color: PFreeImgRgbQuad; Thickness, Filled: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_draw_circle(Dib: PFreeImgBitmap; Cx, Cy, Radius: Integer; Color: PFreeImgRgbQuad; Thickness, Filled, AntiAliased: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_draw_ellipse(Dib: PFreeImgBitmap; Cx, Cy, Rx, Ry: Integer; Color: PFreeImgRgbQuad; Thickness, Filled, AntiAliased: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_flood_fill(Dib: PFreeImgBitmap; SeedX, SeedY: Integer; FillColor: PFreeImgRgbQuad; Tolerance: Integer): Integer; cdecl; external FREEIMG_DLL;
 
 function  freeimg_half_to_float(H: Word): Single; cdecl; external FREEIMG_DLL;
 function  freeimg_float_to_half(F: Single): Word; cdecl; external FREEIMG_DLL;

@@ -31,6 +31,8 @@
 extern "C" {
 #endif
 
+#include <string.h>
+#include <wchar.h>
 #include <JXRMeta.h>
 #include <guiddef.h>
 

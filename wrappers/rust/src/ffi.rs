@@ -84,6 +84,32 @@ pub const FREEIMG_QUANT_LFP: c_int = 2;
 pub const FREEIMG_DITHER_FS: c_int       = 0;
 pub const FREEIMG_DITHER_BAYER8X8: c_int = 2;
 
+/* Blend modes, edge methods, morphological ops, perceptual hash algos */
+pub const FREEIMG_BLEND_NORMAL: c_int     = 0;
+pub const FREEIMG_BLEND_MULTIPLY: c_int   = 1;
+pub const FREEIMG_BLEND_SCREEN: c_int     = 2;
+pub const FREEIMG_BLEND_OVERLAY: c_int    = 3;
+pub const FREEIMG_BLEND_DARKEN: c_int     = 4;
+pub const FREEIMG_BLEND_LIGHTEN: c_int    = 5;
+pub const FREEIMG_BLEND_ADD: c_int        = 6;
+pub const FREEIMG_BLEND_DIFFERENCE: c_int = 7;
+pub const FREEIMG_BLEND_SOFT_LIGHT: c_int = 8;
+
+pub const FREEIMG_EDGE_SOBEL: c_int     = 0;
+pub const FREEIMG_EDGE_SCHARR: c_int    = 1;
+pub const FREEIMG_EDGE_LAPLACIAN: c_int = 2;
+pub const FREEIMG_EDGE_CANNY: c_int     = 3;
+
+pub const FREEIMG_MORPH_ERODE: c_int    = 0;
+pub const FREEIMG_MORPH_DILATE: c_int   = 1;
+pub const FREEIMG_MORPH_OPEN: c_int     = 2;
+pub const FREEIMG_MORPH_CLOSE: c_int    = 3;
+pub const FREEIMG_MORPH_GRADIENT: c_int = 4;
+
+pub const FREEIMG_PHASH_AHASH: c_int = 0;
+pub const FREEIMG_PHASH_DHASH: c_int = 1;
+pub const FREEIMG_PHASH_PHASH: c_int = 2;
+
 pub const FREEIMG_MD_COMMENTS: c_int  = 0;
 pub const FREEIMG_MD_EXIF_MAIN: c_int = 1;
 pub const FREEIMG_MD_EXIF_EXIF: c_int = 2;
@@ -252,6 +278,51 @@ extern "C" {
     pub fn freeimg_rotate(dib: *mut freeimg_bitmap, angle: c_double, bk: *const c_void) -> *mut freeimg_bitmap;
     pub fn freeimg_flip_horizontal(dib: *mut freeimg_bitmap) -> c_int;
     pub fn freeimg_flip_vertical(dib: *mut freeimg_bitmap) -> c_int;
+
+    /* Viewer Essentials, Spatial Filters & Color Grading */
+    pub fn freeimg_apply_exif_orientation(dib: *mut freeimg_bitmap) -> *mut freeimg_bitmap;
+    pub fn freeimg_unpremultiply_alpha(dib: *mut freeimg_bitmap) -> c_int;
+    pub fn freeimg_auto_crop(dib: *mut freeimg_bitmap, bg: *const freeimg_rgbquad, tol: c_int) -> *mut freeimg_bitmap;
+    pub fn freeimg_blend(dst: *mut freeimg_bitmap, src: *const freeimg_bitmap, left: c_int, top: c_int, mode: c_int, opacity: c_double) -> c_int;
+
+    pub fn freeimg_blur_gaussian(dib: *mut freeimg_bitmap, sigma: c_double) -> *mut freeimg_bitmap;
+    pub fn freeimg_blur_box(dib: *mut freeimg_bitmap, radius: c_int) -> *mut freeimg_bitmap;
+    pub fn freeimg_unsharp_mask(dib: *mut freeimg_bitmap, sigma: c_double, amount: c_double, threshold: c_int) -> *mut freeimg_bitmap;
+    pub fn freeimg_sharpen(dib: *mut freeimg_bitmap, amount: c_double) -> *mut freeimg_bitmap;
+    pub fn freeimg_median_filter(dib: *mut freeimg_bitmap, radius: c_int) -> *mut freeimg_bitmap;
+    pub fn freeimg_bilateral_filter(dib: *mut freeimg_bitmap, sigma_s: c_double, sigma_r: c_double) -> *mut freeimg_bitmap;
+    pub fn freeimg_convolve(dib: *mut freeimg_bitmap, kernel: *const c_double, kw: c_int, kh: c_int, divisor: c_double, bias: c_double) -> *mut freeimg_bitmap;
+    pub fn freeimg_edge_detect(dib: *mut freeimg_bitmap, method: c_int) -> *mut freeimg_bitmap;
+
+    pub fn freeimg_adjust_hsl(dib: *mut freeimg_bitmap, hue_deg: c_double, sat_pct: c_double, light_pct: c_double) -> c_int;
+    pub fn freeimg_adjust_vibrance(dib: *mut freeimg_bitmap, amount: c_double) -> c_int;
+    pub fn freeimg_adjust_white_balance(dib: *mut freeimg_bitmap, temp: c_double, tint: c_double) -> c_int;
+    pub fn freeimg_auto_white_balance(dib: *mut freeimg_bitmap) -> c_int;
+    pub fn freeimg_auto_levels(dib: *mut freeimg_bitmap, clip_pct: c_double) -> c_int;
+    pub fn freeimg_equalize_histogram(dib: *mut freeimg_bitmap) -> c_int;
+    pub fn freeimg_clahe(dib: *mut freeimg_bitmap, clip_limit: c_double, tile_size: c_int) -> c_int;
+    pub fn freeimg_color_matrix(dib: *mut freeimg_bitmap, matrix: *const c_double) -> c_int;
+    pub fn freeimg_sepia(dib: *mut freeimg_bitmap, strength: c_double) -> c_int;
+    pub fn freeimg_posterize(dib: *mut freeimg_bitmap, levels: c_int) -> c_int;
+    pub fn freeimg_vignette(dib: *mut freeimg_bitmap, strength: c_double, radius: c_double) -> c_int;
+
+    /* Geometry Warps, Morphology, Thresholding, Quality Metrics & Perceptual Hash */
+    pub fn freeimg_affine_transform(dib: *mut freeimg_bitmap, m: *const c_double, dw: c_int, dh: c_int, filter: c_int, bk: *const c_void) -> *mut freeimg_bitmap;
+    pub fn freeimg_perspective_transform(dib: *mut freeimg_bitmap, h: *const c_double, dw: c_int, dh: c_int, filter: c_int, bk: *const c_void) -> *mut freeimg_bitmap;
+    pub fn freeimg_morph(dib: *mut freeimg_bitmap, op: c_int, radius: c_int) -> *mut freeimg_bitmap;
+    pub fn freeimg_threshold_otsu(dib: *mut freeimg_bitmap, out_thresh: *mut u8) -> *mut freeimg_bitmap;
+    pub fn freeimg_threshold_adaptive(dib: *mut freeimg_bitmap, block_size: c_int, c_offset: c_double) -> *mut freeimg_bitmap;
+    pub fn freeimg_compare_psnr(a: *const freeimg_bitmap, b: *const freeimg_bitmap) -> c_double;
+    pub fn freeimg_compare_ssim(a: *const freeimg_bitmap, b: *const freeimg_bitmap) -> c_double;
+    pub fn freeimg_perceptual_hash(dib: *const freeimg_bitmap, algo: c_int) -> u64;
+    pub fn freeimg_phash_distance(hash_a: u64, hash_b: u64) -> c_int;
+
+    /* 2D Drawing Primitives & Flood Fill */
+    pub fn freeimg_draw_line(dib: *mut freeimg_bitmap, x0: c_int, y0: c_int, x1: c_int, y1: c_int, col: *const freeimg_rgbquad, thickness: c_int, aa: c_int) -> c_int;
+    pub fn freeimg_draw_rect(dib: *mut freeimg_bitmap, l: c_int, t: c_int, r: c_int, b: c_int, col: *const freeimg_rgbquad, thickness: c_int, filled: c_int) -> c_int;
+    pub fn freeimg_draw_circle(dib: *mut freeimg_bitmap, cx: c_int, cy: c_int, rad: c_int, col: *const freeimg_rgbquad, thickness: c_int, filled: c_int, aa: c_int) -> c_int;
+    pub fn freeimg_draw_ellipse(dib: *mut freeimg_bitmap, cx: c_int, cy: c_int, rx: c_int, ry: c_int, col: *const freeimg_rgbquad, thickness: c_int, filled: c_int, aa: c_int) -> c_int;
+    pub fn freeimg_flood_fill(dib: *mut freeimg_bitmap, sx: c_int, sy: c_int, col: *const freeimg_rgbquad, tolerance: c_int) -> c_int;
     pub fn freeimg_half_to_float(h: c_ushort) -> c_float;
     pub fn freeimg_float_to_half(f: c_float) -> c_ushort;
     pub fn freeimg_zlib_crc32(crc: u32, src: *const c_uchar, len: u32) -> u32;

@@ -61,6 +61,32 @@ public final class FreeImg implements AutoCloseable {
     public static final int AVIF_SUBSAMPLE_444= 0x0400;
     public static final int SEEK_SET          = 0;
 
+    // Blend modes, edge methods, morphological ops, perceptual hash algos
+    public static final int BLEND_NORMAL     = 0;
+    public static final int BLEND_MULTIPLY   = 1;
+    public static final int BLEND_SCREEN     = 2;
+    public static final int BLEND_OVERLAY    = 3;
+    public static final int BLEND_DARKEN     = 4;
+    public static final int BLEND_LIGHTEN    = 5;
+    public static final int BLEND_ADD        = 6;
+    public static final int BLEND_DIFFERENCE = 7;
+    public static final int BLEND_SOFT_LIGHT = 8;
+
+    public static final int EDGE_SOBEL     = 0;
+    public static final int EDGE_SCHARR    = 1;
+    public static final int EDGE_LAPLACIAN = 2;
+    public static final int EDGE_CANNY     = 3;
+
+    public static final int MORPH_ERODE    = 0;
+    public static final int MORPH_DILATE   = 1;
+    public static final int MORPH_OPEN     = 2;
+    public static final int MORPH_CLOSE    = 3;
+    public static final int MORPH_GRADIENT = 4;
+
+    public static final int PHASH_AHASH = 0;
+    public static final int PHASH_DHASH = 1;
+    public static final int PHASH_PHASH = 2;
+
     public record GpsCoords(double latitude, double longitude, Double altitude) {}
     public record CacheStats(long entryCount, long maxEntries, long bytesUsed, long maxBytes,
                              long hits, long misses, long evictions) {}
@@ -102,6 +128,28 @@ public final class FreeImg implements AutoCloseable {
     private final MethodHandle fnRescale;
     private final MethodHandle fnQuantize;
     private final MethodHandle fnToRgbf;
+
+    private final MethodHandle fnApplyExifOrient;
+    private final MethodHandle fnUnpremultiplyAlpha;
+    private final MethodHandle fnAutoCrop;
+    private final MethodHandle fnBlend;
+    private final MethodHandle fnBlurGaussian;
+    private final MethodHandle fnUnsharpMask;
+    private final MethodHandle fnEdgeDetect;
+    private final MethodHandle fnAdjustHsl;
+    private final MethodHandle fnSepia;
+    private final MethodHandle fnClahe;
+    private final MethodHandle fnMorph;
+    private final MethodHandle fnThresholdOtsu;
+    private final MethodHandle fnThresholdAdaptive;
+    private final MethodHandle fnComparePsnr;
+    private final MethodHandle fnCompareSsim;
+    private final MethodHandle fnPerceptualHash;
+    private final MethodHandle fnPhashDistance;
+    private final MethodHandle fnDrawLine;
+    private final MethodHandle fnDrawRect;
+    private final MethodHandle fnDrawCircle;
+    private final MethodHandle fnFloodFill;
 
     private final MethodHandle fnGpsSetCoords;
     private final MethodHandle fnGpsGetCoords;
@@ -169,6 +217,52 @@ public final class FreeImg implements AutoCloseable {
             ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
         fnToRgbf    = downcall("freeimg_convert_to_rgbf", FunctionDescriptor.of(ValueLayout.ADDRESS,
             ValueLayout.ADDRESS));
+
+        fnApplyExifOrient    = downcall("freeimg_apply_exif_orientation", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        fnUnpremultiplyAlpha = downcall("freeimg_unpremultiply_alpha", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+        fnAutoCrop           = downcall("freeimg_auto_crop", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+        fnBlend              = downcall("freeimg_blend", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+            ValueLayout.JAVA_INT, ValueLayout.JAVA_DOUBLE));
+        fnBlurGaussian       = downcall("freeimg_blur_gaussian", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
+        fnUnsharpMask        = downcall("freeimg_unsharp_mask", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_INT));
+        fnEdgeDetect         = downcall("freeimg_edge_detect", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+        fnAdjustHsl          = downcall("freeimg_adjust_hsl", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE));
+        fnSepia              = downcall("freeimg_sepia", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
+        fnClahe              = downcall("freeimg_clahe", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_INT));
+        fnMorph              = downcall("freeimg_morph", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnThresholdOtsu      = downcall("freeimg_threshold_otsu", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        fnThresholdAdaptive  = downcall("freeimg_threshold_adaptive", FunctionDescriptor.of(ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_DOUBLE));
+        fnComparePsnr        = downcall("freeimg_compare_psnr", FunctionDescriptor.of(ValueLayout.JAVA_DOUBLE,
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        fnCompareSsim        = downcall("freeimg_compare_ssim", FunctionDescriptor.of(ValueLayout.JAVA_DOUBLE,
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        fnPerceptualHash     = downcall("freeimg_perceptual_hash", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+        fnPhashDistance      = downcall("freeimg_phash_distance", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
+        fnDrawLine           = downcall("freeimg_draw_line", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnDrawRect           = downcall("freeimg_draw_rect", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnDrawCircle         = downcall("freeimg_draw_circle", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnFloodFill          = downcall("freeimg_flood_fill", FunctionDescriptor.of(ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
 
         fnGpsSetCoords   = downcall("freeimg_gps_set_coords", FunctionDescriptor.of(ValueLayout.JAVA_INT,
             ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE,
@@ -306,6 +400,11 @@ public final class FreeImg implements AutoCloseable {
         } catch (Throwable t) { throw new RuntimeException(t); }
     }
 
+    public int phashDistance(long a, long b) {
+        try { return (int) fnPhashDistance.invokeExact(a, b); }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
     public Bitmap allocate(int w, int h, int bpp) {
         try {
             MemorySegment raw = (MemorySegment) fnAllocate.invokeExact(w, h, bpp, 0, 0, 0);
@@ -441,6 +540,146 @@ public final class FreeImg implements AutoCloseable {
             try {
                 MemorySegment r = (MemorySegment) fnToRgbf.invokeExact(raw);
                 return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap applyExifOrientation() {
+            try {
+                MemorySegment r = (MemorySegment) fnApplyExifOrient.invokeExact(raw);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean unpremultiplyAlpha() {
+            try { return (int) fnUnpremultiplyAlpha.invokeExact(raw) != 0; }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap autoCrop(int tolerance) {
+            try {
+                MemorySegment r = (MemorySegment) fnAutoCrop.invokeExact(raw, MemorySegment.NULL, tolerance);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean blend(Bitmap src, int left, int top, int mode, double opacity) {
+            try { return (int) fnBlend.invokeExact(raw, src.raw, left, top, mode, opacity) != 0; }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap blurGaussian(double sigma) {
+            try {
+                MemorySegment r = (MemorySegment) fnBlurGaussian.invokeExact(raw, sigma);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap unsharpMask(double sigma, double amount, int threshold) {
+            try {
+                MemorySegment r = (MemorySegment) fnUnsharpMask.invokeExact(raw, sigma, amount, threshold);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap edgeDetect(int method) {
+            try {
+                MemorySegment r = (MemorySegment) fnEdgeDetect.invokeExact(raw, method);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean adjustHsl(double hueDeg, double satPct, double lightPct) {
+            try { return (int) fnAdjustHsl.invokeExact(raw, hueDeg, satPct, lightPct) != 0; }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean sepia(double strength) {
+            try { return (int) fnSepia.invokeExact(raw, strength) != 0; }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean clahe(double clipLimit, int tileSize) {
+            try { return (int) fnClahe.invokeExact(raw, clipLimit, tileSize) != 0; }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap morph(int op, int radius) {
+            try {
+                MemorySegment r = (MemorySegment) fnMorph.invokeExact(raw, op, radius);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap thresholdOtsu() {
+            try {
+                MemorySegment r = (MemorySegment) fnThresholdOtsu.invokeExact(raw, MemorySegment.NULL);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public Bitmap thresholdAdaptive(int blockSize, double cOffset) {
+            try {
+                MemorySegment r = (MemorySegment) fnThresholdAdaptive.invokeExact(raw, blockSize, cOffset);
+                return r.equals(MemorySegment.NULL) ? null : new Bitmap(r, true);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public double comparePsnr(Bitmap other) {
+            try { return (double) fnComparePsnr.invokeExact(raw, other.raw); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public double compareSsim(Bitmap other) {
+            try { return (double) fnCompareSsim.invokeExact(raw, other.raw); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public long perceptualHash(int algo) {
+            try { return (long) fnPerceptualHash.invokeExact(raw, algo); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean drawLine(int x0, int y0, int x1, int y1, int r, int g, int b, int a, int thickness, boolean aa) {
+            try (Arena ar = Arena.ofConfined()) {
+                MemorySegment q = ar.allocate(4);
+                q.set(ValueLayout.JAVA_BYTE, 0, (byte) b);
+                q.set(ValueLayout.JAVA_BYTE, 1, (byte) g);
+                q.set(ValueLayout.JAVA_BYTE, 2, (byte) r);
+                q.set(ValueLayout.JAVA_BYTE, 3, (byte) a);
+                return (int) fnDrawLine.invokeExact(raw, x0, y0, x1, y1, q, thickness, aa ? 1 : 0) != 0;
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public boolean drawRect(int left, int top, int right, int bottom, int r, int g, int b, int a, int thickness, boolean filled) {
+            try (Arena ar = Arena.ofConfined()) {
+                MemorySegment q = ar.allocate(4);
+                q.set(ValueLayout.JAVA_BYTE, 0, (byte) b);
+                q.set(ValueLayout.JAVA_BYTE, 1, (byte) g);
+                q.set(ValueLayout.JAVA_BYTE, 2, (byte) r);
+                q.set(ValueLayout.JAVA_BYTE, 3, (byte) a);
+                return (int) fnDrawRect.invokeExact(raw, left, top, right, bottom, q, thickness, filled ? 1 : 0) != 0;
+            } catch (Throwable ex) { throw new RuntimeException(ex); }
+        }
+
+        public boolean drawCircle(int cx, int cy, int radius, int r, int g, int b, int a, int thickness, boolean filled, boolean aa) {
+            try (Arena ar = Arena.ofConfined()) {
+                MemorySegment q = ar.allocate(4);
+                q.set(ValueLayout.JAVA_BYTE, 0, (byte) b);
+                q.set(ValueLayout.JAVA_BYTE, 1, (byte) g);
+                q.set(ValueLayout.JAVA_BYTE, 2, (byte) r);
+                q.set(ValueLayout.JAVA_BYTE, 3, (byte) a);
+                return (int) fnDrawCircle.invokeExact(raw, cx, cy, radius, q, thickness, filled ? 1 : 0, aa ? 1 : 0) != 0;
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+
+        public int floodFill(int sx, int sy, int r, int g, int b, int a, int tolerance) {
+            try (Arena ar = Arena.ofConfined()) {
+                MemorySegment q = ar.allocate(4);
+                q.set(ValueLayout.JAVA_BYTE, 0, (byte) b);
+                q.set(ValueLayout.JAVA_BYTE, 1, (byte) g);
+                q.set(ValueLayout.JAVA_BYTE, 2, (byte) r);
+                q.set(ValueLayout.JAVA_BYTE, 3, (byte) a);
+                return (int) fnFloodFill.invokeExact(raw, sx, sy, q, tolerance);
             } catch (Throwable t) { throw new RuntimeException(t); }
         }
 

@@ -118,9 +118,11 @@
     <ClCompile Include="..\src\freeimg_cache.c" />
     <ClCompile Include="..\src\freeimg_convert.c" />
     <ClCompile Include="..\src\freeimg_dcraw.c" />
+    <ClCompile Include="..\src\freeimg_draw.c" />
     <ClCompile Include="..\src\freeimg_exif.c" />
     <ClCompile Include="..\src\freeimg_exr.c" />
     <ClCompile Include="..\src\freeimg_filemap.c" />
+    <ClCompile Include="..\src\freeimg_filter.c" />
     <ClCompile Include="..\src\freeimg_io.c" />
     <ClCompile Include="..\src\freeimg_jpeg_xform.c" />
     <ClCompile Include="..\src\freeimg_log.c" />
@@ -131,6 +133,7 @@
     <ClCompile Include="..\src\freeimg_thread.c" />
     <ClCompile Include="..\src\freeimg_tonemap.c" />
     <ClCompile Include="..\src\freeimg_toolkit.c" />
+    <ClCompile Include="..\src\freeimg_transform.c" />
     <ClCompile Include="..\src\freeimg_version.c" />
     <ClCompile Include="..\src\freeimg_zlib.c" />
     <ClCompile Include="..\src\plugins\fi_bmp.c" />
@@ -1219,9 +1222,11 @@
     <ClInclude Include="..\src\freeimg_cache.h" />
     <ClInclude Include="..\src\freeimg_convert.h" />
     <ClInclude Include="..\src\freeimg_dcraw.h" />
+    <ClInclude Include="..\src\freeimg_draw.h" />
     <ClInclude Include="..\src\freeimg_exif.h" />
     <ClInclude Include="..\src\freeimg_exr.h" />
     <ClInclude Include="..\src\freeimg_filemap.h" />
+    <ClInclude Include="..\src\freeimg_filter.h" />
     <ClInclude Include="..\src\freeimg_io.h" />
     <ClInclude Include="..\src\freeimg_log.h" />
     <ClInclude Include="..\src\freeimg_metadata.h" />
@@ -1231,6 +1236,7 @@
     <ClInclude Include="..\src\freeimg_thread.h" />
     <ClInclude Include="..\src\freeimg_tonemap.h" />
     <ClInclude Include="..\src\freeimg_toolkit.h" />
+    <ClInclude Include="..\src\freeimg_transform.h" />
     <ClInclude Include="..\src\freeimg_types.h" />
     <ClInclude Include="..\src\freeimg_zlib.h" />
     <ClInclude Include="..\src\core\fi_arena.h" />

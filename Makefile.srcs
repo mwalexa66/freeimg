@@ -19,9 +19,11 @@ FREEIMG_STRICT_SRCS = \
 	$(SRC_DIR)/freeimg_cache.c \
 	$(SRC_DIR)/freeimg_convert.c \
 	$(SRC_DIR)/freeimg_dcraw.c \
+	$(SRC_DIR)/freeimg_draw.c \
 	$(SRC_DIR)/freeimg_exif.c \
 	$(SRC_DIR)/freeimg_exr.c \
 	$(SRC_DIR)/freeimg_filemap.c \
+	$(SRC_DIR)/freeimg_filter.c \
 	$(SRC_DIR)/freeimg_io.c \
 	$(SRC_DIR)/freeimg_jpeg_xform.c \
 	$(SRC_DIR)/freeimg_log.c \
@@ -32,6 +34,7 @@ FREEIMG_STRICT_SRCS = \
 	$(SRC_DIR)/freeimg_thread.c \
 	$(SRC_DIR)/freeimg_tonemap.c \
 	$(SRC_DIR)/freeimg_toolkit.c \
+	$(SRC_DIR)/freeimg_transform.c \
 	$(SRC_DIR)/freeimg_version.c \
 	$(SRC_DIR)/freeimg_zlib.c \
 	$(SRC_DIR)/plugins/fi_bmp.c \
@@ -350,7 +353,6 @@ THIRD_PARTY_SRCS = \
 	$(SRC_DIR)/third_party/dav1d/src/thread_task.c \
 	$(SRC_DIR)/third_party/dav1d/src/warpmv.c \
 	$(SRC_DIR)/third_party/dav1d/src/wedge.c \
-	$(SRC_DIR)/third_party/dav1d/src/win32/thread.c \
 	$(SRC_DIR)/third_party/dav1d/src/cdef_apply_8.c \
 	$(SRC_DIR)/third_party/dav1d/src/cdef_apply_16.c \
 	$(SRC_DIR)/third_party/dav1d/src/cdef_8.c \
@@ -377,6 +379,10 @@ THIRD_PARTY_SRCS = \
 	$(SRC_DIR)/third_party/dav1d/src/mc_16.c \
 	$(SRC_DIR)/third_party/dav1d/src/recon_8.c \
 	$(SRC_DIR)/third_party/dav1d/src/recon_16.c
+
+ifeq ($(OS),Windows_NT)
+THIRD_PARTY_SRCS += $(SRC_DIR)/third_party/dav1d/src/win32/thread.c
+endif
 
 COMMON_INCLUDES = \
 	-I$(SRC_DIR) \

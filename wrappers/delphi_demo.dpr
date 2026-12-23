@@ -96,8 +96,19 @@ begin
     Loaded := freeimg_load_from_memory(FREEIMG_FIF_AVIF, Mem, 0);
     Check((Loaded <> nil) and (freeimg_get_width(Loaded) = 64) and (freeimg_get_height(Loaded) = 48),
           'Reload AVIF lossless via dav1d');
+    Check((freeimg_compare_psnr(Dib, Loaded) >= 999.0) and
+          (freeimg_compare_ssim(Dib, Loaded) > 0.999) and
+          (freeimg_phash_distance(freeimg_perceptual_hash(Dib, FREEIMG_PHASH_PHASH),
+                                  freeimg_perceptual_hash(Loaded, FREEIMG_PHASH_PHASH)) = 0),
+          'PSNR, SSIM & pHash exact match on lossless AVIF');
     freeimg_unload(Loaded);
     freeimg_close_memory(Mem);
+
+    { Spatial filter + edge detect + color grading }
+    Loaded := freeimg_blur_gaussian(Dib, 1.2);
+    Check((Loaded <> nil) and (freeimg_sepia(Loaded, 0.7) <> 0) and (freeimg_clahe(Loaded, 2.5, 16) <> 0),
+          'Gaussian blur + Sepia + CLAHE');
+    freeimg_unload(Loaded);
 
     { Rescale + OpenEXR ZIP }
     Scaled := freeimg_rescale(Dib, 128, 96, FREEIMG_FILTER_LANCZOS3);

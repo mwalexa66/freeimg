@@ -29,6 +29,12 @@
 - **38 Supported Image Formats**
   - Native pure-C codecs: BMP, ICO, TGA, PNM (PBM/PGM/PPM ASCII & RAW), PFM, GIF (single & multi-page LZW), HDR (RGBE), PSD, DDS (DXT1/3/5), PCX, RAS, SGI, WBMP, CUT, KOALA, IFF/LBM, PCD, PICT, XBM, XPM, MNG, JNG, **native OpenEXR 2.0** (NO_COMPRESSION, RLE, ZIPS, ZIP, PIZ, PXR24, B44, B44A, scanline & tiled, Y/RY/BY), and **reentrant non-Foveon camera RAW & Adobe DNG 1.4–1.6** (DNG, CR2, NEF, ARW, ORF, RW2, PEF, RAF, MRW, CRW, SR2 — Uncompressed, Lossless JPEG SOF3, Adobe Deflate/ZLib `8`/`32946` + TIFF Predictor `2` & floating-point HDR Predictor `3` for 16/24/32-bit float `RGBF`/`FLOAT`, Lossy JPEG DNG `34892`, `LinearizationTable`, per-channel `BlackLevel`/`WhiteLevel`, `ColorMatrix1` XYZ_D50→sRGB, `ActiveArea`/`DefaultCrop`, EXIF `Orientation`, embedded preview, and Bayer demosaic).
   - Bundled pure-C codecs (allocator & logger wired): **AVIF** (`dav1d 1.6.0` pure-C decoder + native ANSI C89 ISOBMFF/MIAF demuxer/muxer + pure-C AV1 still-image lossless/lossy intra encoder, 8/10/12-bit, 4:0:0/4:2:0/4:2:2/4:4:4, tiled `grid`, auxiliary alpha, `clap`/`irot`/`imir`, ICC, EXIF+GPS, XMP), JPEG (+ lossless DCT transform/crop), PNG, TIFF (single & multi-page + Fax G3), JPEG 2000 (J2K / JP2), WebP, JPEG-XR (JXR), and ZLib.
+- **Complete Parallel Image Manipulation Toolkit (409 Exported Symbols)**
+  - **Viewer Essentials (`freeimg_filter.h`)**: `freeimg_apply_exif_orientation` (EXIF 1–8 upright + reset), `freeimg_unpremultiply_alpha`, `freeimg_auto_crop`, and `freeimg_blend` (9 Porter-Duff / Photoshop blend modes).
+  - **Spatial Filters & Edge Detection (`freeimg_filter.h`)**: Separable 2-pass Gaussian blur, O(1) sliding-window box blur, unsharp mask, sharpen, Huang O(r) histogram median denoise, edge-preserving bilateral filter, arbitrary 2D convolution, and Sobel / Scharr / Laplacian / Canny edge detection.
+  - **Color Grading & Auto-Enhancement (`freeimg_filter.h`)**: HSL, skin-tone-aware vibrance, temperature/tint & auto white balance, auto-levels, luminance-preserving histogram equalization, CLAHE, 4×5 RGBA color matrix, sepia, posterize, and vignette.
+  - **Warps, Morphology, Thresholding & Analysis (`freeimg_transform.h`)**: Parallel affine & perspective homography warps, O(1) monotone-deque morphology (erode, dilate, open, close, gradient), Otsu & integral-image adaptive thresholding, PSNR, SSIM, and 64-bit perceptual hashing (`aHash`, `dHash`, 2D-DCT `pHash` + Hamming distance).
+  - **Anti-Aliased 2D Drawing (`freeimg_draw.h`)**: Xiaolin Wu / capsule lines, rectangles, SDF anti-aliased circles & ellipses, and non-recursive `fi_bitset` span-queue flood fill.
 
 ---
 
@@ -47,7 +53,8 @@ free_image/
 │   ├── freeimg.h           # Master umbrella header
 │   ├── freeimg_*.h / .c    # Public modules (alloc, avif, log, io, filemap, thread, bitmap,
 │   │                       # plugin, multipage, metadata, exif, convert, quantize,
-│   │                       # tonemap, toolkit, exr, dcraw, cache, version, zlib)
+│   │                       # tonemap, toolkit, filter, transform, draw, exr, dcraw,
+│   │                       # cache, version, zlib)
 │   ├── core/               # Standalone data structures (fi_mpool, fi_arena, fi_bitset,
 │   │                       # fi_dlist, fi_htab, fi_sbuf)
 │   ├── plugins/            # All 38 format plugins
@@ -257,7 +264,7 @@ cd samples
 ```
 
 ### Exhaustive Valgrind All-Functions Demo (100% Exported API Coverage)
-`samples/valgrind_all_demo.c` exercises **every exported symbol** in `freeimg` (all 371 public functions + `g_freeimg_alloc`) with thread-safe zero-leak tracking:
+`samples/valgrind_all_demo.c` exercises **every exported symbol** in `freeimg` (all 408 public functions + `g_freeimg_alloc`) with thread-safe zero-leak tracking:
 
 ```bash
 cd samples

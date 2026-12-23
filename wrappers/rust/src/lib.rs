@@ -253,6 +253,120 @@ impl Bitmap {
         unsafe { ffi::freeimg_gps_format(info, buf.as_mut_ptr(), buf.len()) };
         unsafe { CStr::from_ptr(buf.as_ptr()) }.to_string_lossy().into_owned()
     }
+
+    /* Viewer Essentials, Spatial Filters, Color Grading, Transforms, Metrics & Drawing */
+    pub fn apply_exif_orientation(&mut self) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_apply_exif_orientation(self.raw) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn unpremultiply_alpha(&mut self) -> bool {
+        unsafe { ffi::freeimg_unpremultiply_alpha(self.raw) != 0 }
+    }
+    pub fn auto_crop(&mut self, bg: Option<&ffi::freeimg_rgbquad>, tolerance: i32) -> Option<Self> {
+        let p = bg.map(|c| c as *const _).unwrap_or(ptr::null());
+        let r = unsafe { ffi::freeimg_auto_crop(self.raw, p, tolerance) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn blend(&mut self, src: &Bitmap, left: i32, top: i32, mode: i32, opacity: f64) -> bool {
+        unsafe { ffi::freeimg_blend(self.raw, src.raw, left, top, mode, opacity) != 0 }
+    }
+    pub fn blur_gaussian(&mut self, sigma: f64) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_blur_gaussian(self.raw, sigma) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn blur_box(&mut self, radius: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_blur_box(self.raw, radius) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn unsharp_mask(&mut self, sigma: f64, amount: f64, threshold: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_unsharp_mask(self.raw, sigma, amount, threshold) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn sharpen(&mut self, amount: f64) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_sharpen(self.raw, amount) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn median_filter(&mut self, radius: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_median_filter(self.raw, radius) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn bilateral_filter(&mut self, sigma_s: f64, sigma_r: f64) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_bilateral_filter(self.raw, sigma_s, sigma_r) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn edge_detect(&mut self, method: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_edge_detect(self.raw, method) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn adjust_hsl(&mut self, hue_deg: f64, sat_pct: f64, light_pct: f64) -> bool {
+        unsafe { ffi::freeimg_adjust_hsl(self.raw, hue_deg, sat_pct, light_pct) != 0 }
+    }
+    pub fn adjust_vibrance(&mut self, amount: f64) -> bool {
+        unsafe { ffi::freeimg_adjust_vibrance(self.raw, amount) != 0 }
+    }
+    pub fn adjust_white_balance(&mut self, temp: f64, tint: f64) -> bool {
+        unsafe { ffi::freeimg_adjust_white_balance(self.raw, temp, tint) != 0 }
+    }
+    pub fn auto_white_balance(&mut self) -> bool { unsafe { ffi::freeimg_auto_white_balance(self.raw) != 0 } }
+    pub fn auto_levels(&mut self, clip_pct: f64) -> bool { unsafe { ffi::freeimg_auto_levels(self.raw, clip_pct) != 0 } }
+    pub fn equalize_histogram(&mut self) -> bool { unsafe { ffi::freeimg_equalize_histogram(self.raw) != 0 } }
+    pub fn clahe(&mut self, clip_limit: f64, tile_size: i32) -> bool {
+        unsafe { ffi::freeimg_clahe(self.raw, clip_limit, tile_size) != 0 }
+    }
+    pub fn sepia(&mut self, strength: f64) -> bool { unsafe { ffi::freeimg_sepia(self.raw, strength) != 0 } }
+    pub fn posterize(&mut self, levels: i32) -> bool { unsafe { ffi::freeimg_posterize(self.raw, levels) != 0 } }
+    pub fn vignette(&mut self, strength: f64, radius: f64) -> bool {
+        unsafe { ffi::freeimg_vignette(self.raw, strength, radius) != 0 }
+    }
+    pub fn affine_transform(&mut self, m: &[f64; 6], dst_w: i32, dst_h: i32, filter: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_affine_transform(self.raw, m.as_ptr(), dst_w, dst_h, filter, ptr::null()) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn perspective_transform(&mut self, h: &[f64; 9], dst_w: i32, dst_h: i32, filter: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_perspective_transform(self.raw, h.as_ptr(), dst_w, dst_h, filter, ptr::null()) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn morph(&mut self, op: i32, radius: i32) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_morph(self.raw, op, radius) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn threshold_otsu(&mut self) -> Option<(Self, u8)> {
+        let mut t: u8 = 0;
+        let r = unsafe { ffi::freeimg_threshold_otsu(self.raw, &mut t) };
+        if r.is_null() { None } else { Some((Self { raw: r }, t)) }
+    }
+    pub fn threshold_adaptive(&mut self, block_size: i32, c_offset: f64) -> Option<Self> {
+        let r = unsafe { ffi::freeimg_threshold_adaptive(self.raw, block_size, c_offset) };
+        if r.is_null() { None } else { Some(Self { raw: r }) }
+    }
+    pub fn compare_psnr(&self, other: &Bitmap) -> f64 {
+        unsafe { ffi::freeimg_compare_psnr(self.raw, other.raw) }
+    }
+    pub fn compare_ssim(&self, other: &Bitmap) -> f64 {
+        unsafe { ffi::freeimg_compare_ssim(self.raw, other.raw) }
+    }
+    pub fn perceptual_hash(&self, algo: i32) -> u64 {
+        unsafe { ffi::freeimg_perceptual_hash(self.raw, algo) }
+    }
+    pub fn draw_line(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, col: &ffi::freeimg_rgbquad, thickness: i32, aa: bool) -> bool {
+        unsafe { ffi::freeimg_draw_line(self.raw, x0, y0, x1, y1, col, thickness, if aa { 1 } else { 0 }) != 0 }
+    }
+    pub fn draw_rect(&mut self, l: i32, t: i32, r: i32, b: i32, col: &ffi::freeimg_rgbquad, thickness: i32, filled: bool) -> bool {
+        unsafe { ffi::freeimg_draw_rect(self.raw, l, t, r, b, col, thickness, if filled { 1 } else { 0 }) != 0 }
+    }
+    pub fn draw_circle(&mut self, cx: i32, cy: i32, rad: i32, col: &ffi::freeimg_rgbquad, thickness: i32, filled: bool, aa: bool) -> bool {
+        unsafe { ffi::freeimg_draw_circle(self.raw, cx, cy, rad, col, thickness, if filled { 1 } else { 0 }, if aa { 1 } else { 0 }) != 0 }
+    }
+    pub fn draw_ellipse(&mut self, cx: i32, cy: i32, rx: i32, ry: i32, col: &ffi::freeimg_rgbquad, thickness: i32, filled: bool, aa: bool) -> bool {
+        unsafe { ffi::freeimg_draw_ellipse(self.raw, cx, cy, rx, ry, col, thickness, if filled { 1 } else { 0 }, if aa { 1 } else { 0 }) != 0 }
+    }
+    pub fn flood_fill(&mut self, sx: i32, sy: i32, col: &ffi::freeimg_rgbquad, tolerance: i32) -> i32 {
+        unsafe { ffi::freeimg_flood_fill(self.raw, sx, sy, col, tolerance) }
+    }
+}
+
+pub fn phash_distance(a: u64, b: u64) -> i32 {
+    unsafe { ffi::freeimg_phash_distance(a, b) }
 }
 
 impl Drop for Bitmap {

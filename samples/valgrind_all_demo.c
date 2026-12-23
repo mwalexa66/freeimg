@@ -34,6 +34,10 @@
  * And on Windows with the built-in thread-safe custom allocator tracker.
  */
 
+#if !defined(_WIN32) && !defined(_WIN64) && !defined(_POSIX_C_SOURCE)
+#  define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "freeimg.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -941,6 +945,65 @@ static void section_6_processing_and_toolkit(void) {
     remove("vg_j1.jpg");
     remove("vg_j2.jpg");
 
+    /* Extended manipulation suite: all 37 functions across Groups 1-5 */
+    {
+        static const double k3[9] = { 0, -1, 0, -1, 5, -1, 0, -1, 0 };
+        static const double cm20[20] = {
+            1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0
+        };
+        static const double aff6[6] = { 1,0,0, 0,1,0 };
+        static const double hom9[9] = { 1,0,0, 0,1,0, 0,0,1 };
+        freeimg_rgbquad col;
+        fi_u8 ot = 0;
+        fi_u64 h1, h2;
+
+        col.red = 200; col.green = 100; col.blue = 50; col.reserved = 255;
+
+        t = freeimg_apply_exif_orientation(b24);         freeimg_unload(t);
+        freeimg_unpremultiply_alpha(b32);
+        t = freeimg_auto_crop(b24, NULL, 2);             freeimg_unload(t);
+        freeimg_blend(b32, b32, 0, 0, FREEIMG_BLEND_OVERLAY, 0.5);
+
+        t = freeimg_blur_gaussian(b24, 1.0);             freeimg_unload(t);
+        t = freeimg_blur_box(b24, 1);                    freeimg_unload(t);
+        t = freeimg_unsharp_mask(b24, 1.0, 0.5, 1);      freeimg_unload(t);
+        t = freeimg_sharpen(b24, 0.5);                   freeimg_unload(t);
+        t = freeimg_median_filter(b24, 1);               freeimg_unload(t);
+        t = freeimg_bilateral_filter(b24, 1.0, 15.0);    freeimg_unload(t);
+        t = freeimg_convolve(b24, k3, 3, 3, 1.0, 0.0);   freeimg_unload(t);
+        t = freeimg_edge_detect(b24, FREEIMG_EDGE_CANNY); freeimg_unload(t);
+
+        freeimg_adjust_hsl(b24, 10.0, 10.0, 5.0);
+        freeimg_adjust_vibrance(b24, 15.0);
+        freeimg_adjust_white_balance(b24, 5.0, -5.0);
+        freeimg_auto_white_balance(b24);
+        freeimg_auto_levels(b24, 0.5);
+        freeimg_equalize_histogram(b24);
+        freeimg_clahe(b24, 2.5, 16);
+        freeimg_color_matrix(b24, cm20);
+        freeimg_sepia(b24, 0.5);
+        freeimg_posterize(b24, 16);
+        freeimg_vignette(b24, 0.4, 0.8);
+
+        t = freeimg_affine_transform(b24, aff6, 32, 24, FREEIMG_FILTER_BILINEAR, NULL); freeimg_unload(t);
+        t = freeimg_perspective_transform(b24, hom9, 32, 24, FREEIMG_FILTER_BILINEAR, NULL); freeimg_unload(t);
+        t = freeimg_morph(b24, FREEIMG_MORPH_GRADIENT, 1); freeimg_unload(t);
+        t = freeimg_threshold_otsu(b24, &ot);              freeimg_unload(t);
+        t = freeimg_threshold_adaptive(b24, 9, 2.0);       freeimg_unload(t);
+        chk(freeimg_compare_psnr(b24, b24) >= 999.0 && freeimg_compare_ssim(b24, b24) > 0.999,
+            "compare_psnr/ssim");
+        h1 = freeimg_perceptual_hash(b24, FREEIMG_PHASH_PHASH);
+        h2 = freeimg_perceptual_hash(b24, FREEIMG_PHASH_DHASH);
+        chk(freeimg_phash_distance(h1, h1) == 0 && freeimg_phash_distance(h2, h2) == 0,
+            "perceptual_hash/phash_distance");
+
+        freeimg_draw_line(b24, 1, 1, 20, 15, &col, 2, 1);
+        freeimg_draw_rect(b24, 2, 2, 18, 14, &col, 1, 0);
+        freeimg_draw_circle(b24, 12, 12, 6, &col, 1, 1, 1);
+        freeimg_draw_ellipse(b24, 16, 12, 8, 5, &col, 1, 0, 1);
+        freeimg_flood_fill(b24, 0, 0, &col, 2);
+    }
+
     freeimg_unload(lap);
     freeimg_unload(cplx);
     freeimg_unload(hdr);
@@ -1047,7 +1110,7 @@ int main(void) {
 
     printf("\n--- Final Zero-Leak Check ---\n");
     printf("  Allocs: %ld, Frees: %ld, Live remaining: %ld\n", g_allocs, g_frees, g_live);
-    chk(g_allocs > 500 && g_live == 0, "Zero leaks across ALL 371 exported functions (live == 0)");
+    chk(g_allocs > 500 && g_live == 0, "Zero leaks across ALL 408 exported functions (live == 0)");
     printf("  VALGRIND ALL-FUNCTIONS SUMMARY: %d PASSED, %d FAILED\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;
 }

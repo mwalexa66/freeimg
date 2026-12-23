@@ -42,15 +42,28 @@ public final class FreeImgDemo {
                     }
                 }
 
-                // AVIF lossless round-trip via dav1d
+                // AVIF lossless round-trip via dav1d + PSNR/SSIM/pHash + filters/drawing
                 try (FreeImg.MemoryStream avifMem = fi.openMemory()) {
                     check(img.saveToMemory(FreeImg.FIF_AVIF, avifMem, FreeImg.AVIF_LOSSLESS),
                           "Save AVIF lossless to memory");
                     avifMem.seekStart();
                     try (FreeImg.Bitmap avifIn = fi.loadFromMemory(FreeImg.FIF_AVIF, avifMem, 0)) {
-                        check(avifIn != null && avifIn.width() == 64 && avifIn.height() == 48,
-                              "Reload AVIF lossless via dav1d");
+                        long h1 = img.perceptualHash(FreeImg.PHASH_PHASH);
+                        long h2 = (avifIn != null) ? avifIn.perceptualHash(FreeImg.PHASH_PHASH) : 0L;
+                        check(avifIn != null && avifIn.width() == 64 && avifIn.height() == 48 &&
+                              img.comparePsnr(avifIn) >= 999.0 && img.compareSsim(avifIn) > 0.999 &&
+                              fi.phashDistance(h1, h2) == 0,
+                              "Reload AVIF lossless via dav1d + PSNR/SSIM/pHash");
                     }
+                }
+                try (FreeImg.Bitmap blur = img.blurGaussian(1.2);
+                     FreeImg.Bitmap edges = img.edgeDetect(FreeImg.EDGE_CANNY);
+                     FreeImg.Bitmap grad = img.morph(FreeImg.MORPH_GRADIENT, 1);
+                     FreeImg.Bitmap otsu = img.thresholdOtsu()) {
+                    check(blur != null && edges != null && grad != null && otsu != null &&
+                          blur.drawCircle(32, 24, 10, 240, 120, 40, 255, 1, true, true) &&
+                          blur.clahe(2.5, 16) && blur.sepia(0.6),
+                          "Extended manipulation suite (Gaussian/Canny/Morph/Otsu/Draw/CLAHE/Sepia)");
                 }
 
                 // Parallel rescale + native OpenEXR 2.0 ZIP round-trip
