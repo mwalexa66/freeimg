@@ -352,6 +352,27 @@ type
     Reserved: Byte;
   end;
 
+  PFreeImgBitmapInfoHeader = ^TFreeImgBitmapInfoHeader;
+  TFreeImgBitmapInfoHeader = record
+    Size: Cardinal;
+    Width: LongInt;
+    Height: LongInt;
+    Planes: Word;
+    BitCount: Word;
+    Compression: Cardinal;
+    SizeImage: Cardinal;
+    XPelsPerMeter: LongInt;
+    YPelsPerMeter: LongInt;
+    ClrUsed: Cardinal;
+    ClrImportant: Cardinal;
+  end;
+
+  PFreeImgBitmapInfo = ^TFreeImgBitmapInfo;
+  TFreeImgBitmapInfo = record
+    Header: TFreeImgBitmapInfoHeader;
+    Colors: array[0..0] of TFreeImgRgbQuad;
+  end;
+
   PFreeImgRgbTriple = ^TFreeImgRgbTriple;
   TFreeImgRgbTriple = record
     Blue: Byte;
@@ -547,6 +568,12 @@ function  freeimg_get_pitch(Dib: PFreeImgBitmap): Cardinal; cdecl; external FREE
 function  freeimg_get_dib_size(Dib: PFreeImgBitmap): Cardinal; cdecl; external FREEIMG_DLL;
 function  freeimg_get_memory_size(Dib: PFreeImgBitmap): TSizeT; cdecl; external FREEIMG_DLL;
 function  freeimg_get_palette(Dib: PFreeImgBitmap): PFreeImgRgbQuad; cdecl; external FREEIMG_DLL;
+function  freeimg_get_dots_per_meter_x(Dib: PFreeImgBitmap): Cardinal; cdecl; external FREEIMG_DLL;
+function  freeimg_get_dots_per_meter_y(Dib: PFreeImgBitmap): Cardinal; cdecl; external FREEIMG_DLL;
+procedure freeimg_set_dots_per_meter_x(Dib: PFreeImgBitmap; Res: Cardinal); cdecl; external FREEIMG_DLL;
+procedure freeimg_set_dots_per_meter_y(Dib: PFreeImgBitmap; Res: Cardinal); cdecl; external FREEIMG_DLL;
+function  freeimg_get_info_header(Dib: PFreeImgBitmap): PFreeImgBitmapInfoHeader; cdecl; external FREEIMG_DLL;
+function  freeimg_get_info(Dib: PFreeImgBitmap): PFreeImgBitmapInfo; cdecl; external FREEIMG_DLL;
 function  freeimg_is_transparent(Dib: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
 procedure freeimg_set_transparent(Dib: PFreeImgBitmap; Enabled: Integer); cdecl; external FREEIMG_DLL;
 function  freeimg_get_pixel_color(Dib: PFreeImgBitmap; X, Y: Cardinal; out Value: TFreeImgRgbQuad): Integer; cdecl; external FREEIMG_DLL;
@@ -570,6 +597,10 @@ function  freeimg_get_fif_from_filename(Filename: PAnsiChar): TFreeImgFormat; cd
 function  freeimg_get_fif_from_filename_w(Filename: PWideChar): TFreeImgFormat; cdecl; external FREEIMG_DLL;
 function  freeimg_fif_supports_reading(Fif: TFreeImgFormat): Integer; cdecl; external FREEIMG_DLL;
 function  freeimg_fif_supports_writing(Fif: TFreeImgFormat): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_fif_supports_export_bpp(Fif: TFreeImgFormat; Bpp: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_fif_supports_export_type(Fif: TFreeImgFormat; ImgType: TFreeImgType): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_fif_supports_icc_profiles(Fif: TFreeImgFormat): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_fif_supports_no_pixels(Fif: TFreeImgFormat): Integer; cdecl; external FREEIMG_DLL;
 
 function  freeimg_get_file_type(Filename: PAnsiChar; Size: Integer): TFreeImgFormat; cdecl; external FREEIMG_DLL;
 function  freeimg_get_file_type_w(Filename: PWideChar; Size: Integer): TFreeImgFormat; cdecl; external FREEIMG_DLL;
@@ -610,9 +641,24 @@ procedure freeimg_unlock_page(Bitmap: PFreeImgMultiBitmap; Data: PFreeImgBitmap;
 { ============================================================================
   Metadata, EXIF 2.32 & GPS Geotagging
   ============================================================================ }
+function  freeimg_create_tag: PFreeImgTag; cdecl; external FREEIMG_DLL;
+procedure freeimg_delete_tag(Tag: PFreeImgTag); cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_key(Tag: PFreeImgTag): PAnsiChar; cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_description(Tag: PFreeImgTag): PAnsiChar; cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_id(Tag: PFreeImgTag): Word; cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_type(Tag: PFreeImgTag): TFreeImgMdType; cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_count(Tag: PFreeImgTag): Cardinal; cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_length(Tag: PFreeImgTag): Cardinal; cdecl; external FREEIMG_DLL;
+function  freeimg_get_tag_value(Tag: PFreeImgTag): Pointer; cdecl; external FREEIMG_DLL;
+function  freeimg_find_first_metadata(Model: TFreeImgMdModel; Dib: PFreeImgBitmap; out Tag: PFreeImgTag): PFreeImgMdIter; cdecl; external FREEIMG_DLL;
+function  freeimg_find_next_metadata(Iter: PFreeImgMdIter; out Tag: PFreeImgTag): Integer; cdecl; external FREEIMG_DLL;
+procedure freeimg_find_close_metadata(Iter: PFreeImgMdIter); cdecl; external FREEIMG_DLL;
+function  freeimg_get_metadata(Model: TFreeImgMdModel; Dib: PFreeImgBitmap; Key: PAnsiChar; out Tag: PFreeImgTag): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_set_metadata(Model: TFreeImgMdModel; Dib: PFreeImgBitmap; Key: PAnsiChar; Tag: PFreeImgTag): Integer; cdecl; external FREEIMG_DLL;
 function  freeimg_set_metadata_key_value(Model: TFreeImgMdModel; Dib: PFreeImgBitmap; Key, Value: PAnsiChar): Integer; cdecl; external FREEIMG_DLL;
 function  freeimg_get_metadata_count(Model: TFreeImgMdModel; Dib: PFreeImgBitmap): Cardinal; cdecl; external FREEIMG_DLL;
 function  freeimg_clone_metadata(Dst, Src: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_tag_to_string_buf(Model: TFreeImgMdModel; Tag: PFreeImgTag; Make: PAnsiChar; Dst: PAnsiChar; DstSize: TSizeT): TSizeT; cdecl; external FREEIMG_DLL;
 
 function  freeimg_gps_dms_to_deg(Deg, Min, Sec: Double; Ref: AnsiChar): Double; cdecl; external FREEIMG_DLL;
 procedure freeimg_gps_deg_to_dms(DecimalDeg: Double; IsLatitude: Integer; out Deg, Min, Sec: Double; out Ref: AnsiChar); cdecl; external FREEIMG_DLL;
@@ -632,6 +678,7 @@ function  freeimg_convert_to_24bits(Dib: PFreeImgBitmap): PFreeImgBitmap; cdecl;
 function  freeimg_convert_to_32bits(Dib: PFreeImgBitmap): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
 function  freeimg_convert_to_rgbf(Dib: PFreeImgBitmap): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
 function  freeimg_convert_to_rgbaf(Dib: PFreeImgBitmap): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
+function  freeimg_convert_to_standard_type(Src: PFreeImgBitmap; ScaleLinear: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
 function  freeimg_convert_to_type(Src: PFreeImgBitmap; DstType: TFreeImgType; ScaleLinear: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
 
 function  freeimg_threshold(Dib: PFreeImgBitmap; T: Byte): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
@@ -653,6 +700,7 @@ function  freeimg_adjust_contrast(Dib: PFreeImgBitmap; Pct: Double): Integer; cd
 function  freeimg_invert(Dib: PFreeImgBitmap): Integer; cdecl; external FREEIMG_DLL;
 function  freeimg_copy(Dib: PFreeImgBitmap; Left, Top, Right, Bottom: Integer): PFreeImgBitmap; cdecl; external FREEIMG_DLL;
 function  freeimg_paste(Dst, Src: PFreeImgBitmap; Left, Top, Alpha: Integer): Integer; cdecl; external FREEIMG_DLL;
+function  freeimg_jpeg_transform_w(SrcFile, DstFile: PWideChar; Operation: TFreeImgJpegOp; Perfect: Integer): Integer; cdecl; external FREEIMG_DLL;
 
 { ============================================================================
   Viewer Essentials, Spatial Filters, Color Grading, Transforms & 2D Drawing
@@ -701,6 +749,10 @@ function  freeimg_flood_fill(Dib: PFreeImgBitmap; SeedX, SeedY: Integer; FillCol
 
 function  freeimg_half_to_float(H: Word): Single; cdecl; external FREEIMG_DLL;
 function  freeimg_float_to_half(F: Single): Word; cdecl; external FREEIMG_DLL;
+function  freeimg_zlib_compress(Target: PByte; TargetSize: Cardinal; Src: PByte; SrcSize: Cardinal): Cardinal; cdecl; external FREEIMG_DLL;
+function  freeimg_zlib_uncompress(Target: PByte; TargetSize: Cardinal; Src: PByte; SrcSize: Cardinal): Cardinal; cdecl; external FREEIMG_DLL;
+function  freeimg_zlib_gzip(Target: PByte; TargetSize: Cardinal; Src: PByte; SrcSize: Cardinal): Cardinal; cdecl; external FREEIMG_DLL;
+function  freeimg_zlib_gunzip(Target: PByte; TargetSize: Cardinal; Src: PByte; SrcSize: Cardinal): Cardinal; cdecl; external FREEIMG_DLL;
 function  freeimg_zlib_crc32(Crc: Cardinal; Src: PByte; SrcSize: Cardinal): Cardinal; cdecl; external FREEIMG_DLL;
 
 { ============================================================================
